@@ -439,10 +439,10 @@
       <div class="section-label">Camera &amp; Free Walk</div>
       <div class="btn-group" id="camera-btn-group">
         <button id="cam-iso" class="active">Dollhouse View</button>
+        <button id="cam-entrance">Entrance Lobby</button>
+        <button id="cam-rightwing">Right Side Wing</button>
         <button id="cam-top">Top-Down Plan</button>
-        <button id="cam-pods">Front 7-Pods</button>
-        <button id="cam-corner">Top-Right Corner</button>
-        <button id="cam-walk">Free Walk Mode</button>
+        <button id="cam-walk" style="grid-column: span 2;">Free Walk Mode</button>
       </div>
     </div>
 
@@ -495,11 +495,12 @@
         <button data-type="dualDesk">2-Person Pod Desk</button>
         <button data-type="singleDesk">Single Desk</button>
         <button data-type="confTable">6-Seat Meeting</button>
+        <button data-type="pouf">Lounge Pouf</button>
+        <button data-type="roundTable">Round Coffee Table</button>
         <button data-type="sofa">Lounge Sofa</button>
-        <button data-type="coffeeTable">Coffee Table</button>
         <button data-type="cabinetPlant">Cabinet + Plant</button>
-        <button data-type="chair">Task Chair</button>
-        <button data-type="plant" style="grid-column: span 2;">Floor Plant</button>
+        <button data-type="chair">Mesh Chair</button>
+        <button data-type="plant">Floor Plant</button>
       </div>
     </div>
 
@@ -649,6 +650,98 @@
       return tex;
     }
 
+    function createMeshBackTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b1e23';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Fine breathable mesh grid
+      ctx.strokeStyle = 'rgba(130, 138, 148, 0.26)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 256; i += 5) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+
+      // Sculpted ergonomic lumbar support bar & dot pattern (matching chair photo)
+      ctx.fillStyle = '#252930';
+      ctx.beginPath();
+      ctx.moveTo(18, 175);
+      ctx.quadraticCurveTo(128, 145, 238, 175);
+      ctx.lineTo(238, 206);
+      ctx.quadraticCurveTo(128, 182, 18, 206);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(200, 208, 218, 0.35)';
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 10; col++) {
+          ctx.beginPath();
+          ctx.arc(46 + col * 18, 168 + row * 8, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createFrostedGlassTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 512);
+      // Horizontal frosted privacy stripes across mid-height (matching entrance photo)
+      const stripeYs = [215, 242, 269, 296];
+      for (const y of stripeYs) {
+        ctx.fillStyle = 'rgba(235, 240, 244, 0.58)';
+        ctx.fillRect(0, y, 256, 15);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createDisplayBannerTexture(title, subtitle) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 288;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 512, 288);
+      grad.addColorStop(0, '#0f1318');
+      grad.addColorStop(0.55, '#1d222a');
+      grad.addColorStop(1, '#3b2e1e');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 288);
+
+      // Subtle warm gold wave accent
+      ctx.strokeStyle = 'rgba(218, 178, 118, 0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 225);
+      ctx.bezierCurveTo(160, 170, 340, 250, 512, 195);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#d4aa6a';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(236, 54, 40, 40);
+
+      ctx.fillStyle = '#f8f5ef';
+      ctx.font = '600 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 134);
+
+      ctx.fillStyle = '#c9beae';
+      ctx.font = '500 13px sans-serif';
+      ctx.fillText(subtitle, 256, 162);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
     function createRugTexture() {
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
@@ -676,7 +769,7 @@
     const matWhitePanel = new THREE.MeshStandardMaterial({ color: 0xf2f1ed, roughness: 0.6, metalness: 0.04 });
     const matTileFloor = new THREE.MeshStandardMaterial({ map: createGreigeTileTexture(), roughness: 0.52, metalness: 0.04 });
     const matTileSkirt = new THREE.MeshStandardMaterial({ color: 0x9b958c, roughness: 0.55, metalness: 0.05 });
-    const matBronzeTrack = new THREE.MeshStandardMaterial({ color: 0x6f655a, roughness: 0.36, metalness: 0.72 });
+    const matBronzeTrack = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.36, metalness: 0.72 });
     const matWindowFrame = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.4, metalness: 0.65 });
     const matChrome = new THREE.MeshStandardMaterial({ color: 0xdce0e5, roughness: 0.18, metalness: 0.92 });
 
@@ -690,11 +783,28 @@
       depthWrite: false
     });
 
+    const matFrostedGlass = new THREE.MeshPhysicalMaterial({
+      map: createFrostedGlassTexture(),
+      color: 0xeaf2f5,
+      transparent: true,
+      opacity: 0.68,
+      roughness: 0.35,
+      metalness: 0.05,
+      depthWrite: false
+    });
+
     const matLinearLed = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      emissive: 0xfff5e4,
+      emissive: 0xfff0d4,
       emissiveIntensity: 2.2,
       roughness: 0.2
+    });
+
+    const matDownlight = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xfff2db,
+      emissiveIntensity: 2.0,
+      roughness: 0.25
     });
 
     const matDeskOak = new THREE.MeshStandardMaterial({ color: 0xd6ba96, roughness: 0.5, metalness: 0.04 });
@@ -702,13 +812,29 @@
     const matScreen = new THREE.MeshStandardMaterial({
       color: 0x1a222d, emissive: 0x294463, emissiveIntensity: 0.42, roughness: 0.2
     });
-    const matChairFabric = new THREE.MeshStandardMaterial({ color: 0x2a2e35, roughness: 0.85 });
+
+    // Chair materials matching photo 1 (dark brown leather seat + black mesh back)
+    const matChairLeatherBrown = new THREE.MeshStandardMaterial({ color: 0x463228, roughness: 0.58, metalness: 0.05 });
+    const matChairMesh = new THREE.MeshStandardMaterial({
+      map: createMeshBackTexture(),
+      color: 0x3b4048,
+      roughness: 0.72,
+      metalness: 0.12,
+      side: THREE.DoubleSide
+    });
+
+    // Lounge poufs & sofa materials matching entrance photo 3 (olive green & warm cream)
+    const matPoufOlive = new THREE.MeshStandardMaterial({ color: 0x6f7a43, roughness: 0.9 });
+    const matPoufCream = new THREE.MeshStandardMaterial({ color: 0xe2d8c8, roughness: 0.9 });
     const matSofaFabric = new THREE.MeshStandardMaterial({ color: 0xd5cec4, roughness: 0.9 });
     const matAccentFabric = new THREE.MeshStandardMaterial({ color: 0x8f8578, roughness: 0.88 });
-    const matCeramic = new THREE.MeshStandardMaterial({ color: 0xeeece7, roughness: 0.38 });
-    const matPlantLeaf = new THREE.MeshStandardMaterial({ color: 0x457449, roughness: 0.65 });
+    const matCeramic = new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.42 });
+    const matPlantLeaf = new THREE.MeshStandardMaterial({ color: 0x3f7344, roughness: 0.65 });
     const matSoil = new THREE.MeshStandardMaterial({ color: 0x3b2d22, roughness: 1.0 });
     const matRug = new THREE.MeshStandardMaterial({ map: createRugTexture(), roughness: 0.96 });
+    const matGlobeGlow = new THREE.MeshStandardMaterial({
+      color: 0xfff4de, emissive: 0xffd28a, emissiveIntensity: 1.6, roughness: 0.3
+    });
 
     // =========================================================================
     // 4. FLOOR & ARCHITECTURAL HELPERS
@@ -817,7 +943,7 @@
       archGroup.add(g);
     }
 
-    function addFramelessGlassWall(x1, z1, x2, z2, hasDoor = true, doorOffsetFrac = 0.5, doorWidth = 0.88, swingDir = 1) {
+    function addFramelessGlassWall(x1, z1, x2, z2, hasDoor = true, doorOffsetFrac = 0.5, doorWidth = 0.88, swingDir = 1, frosted = false) {
       const dx = x2 - x1;
       const dz = z2 - z1;
       const len = Math.hypot(dx, dz);
@@ -830,6 +956,7 @@
       g.rotation.y = -angle;
 
       const glassH = H - 0.14;
+      const paneMat = frosted ? matFrostedGlass : matGlass;
 
       const topTrack = new THREE.Mesh(new THREE.BoxGeometry(len, 0.045, 0.045), matBronzeTrack);
       topTrack.position.y = glassH;
@@ -845,7 +972,7 @@
         const botTrack = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, 0.045), matBronzeTrack);
         botTrack.position.y = 0.02;
         g.add(botTrack);
-        const pane = new THREE.Mesh(new THREE.BoxGeometry(len - 0.04, glassH - 0.04, 0.014), matGlass);
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(len - 0.04, glassH - 0.04, 0.014), paneMat);
         pane.position.y = glassH / 2;
         g.add(pane);
         archGroup.add(g);
@@ -868,7 +995,7 @@
           botTrack.position.set(sx, 0.02, 0);
           g.add(botTrack);
 
-          const pane = new THREE.Mesh(new THREE.BoxGeometry(sw - 0.01, glassH - 0.04, 0.014), matGlass);
+          const pane = new THREE.Mesh(new THREE.BoxGeometry(sw - 0.01, glassH - 0.04, 0.014), paneMat);
           pane.position.set(sx, glassH / 2, 0);
           g.add(pane);
         }
@@ -879,7 +1006,7 @@
       pivot.rotation.y = swingDir * 0.22;
 
       const leafW = doorWidth - 0.02;
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, glassH - 0.03, 0.014), matGlass);
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, glassH - 0.03, 0.014), paneMat);
       leaf.position.set(leafW / 2, glassH / 2, 0);
       pivot.add(leaf);
 
@@ -906,7 +1033,7 @@
     }
 
     // =========================================================================
-    // 5. BUILD BLUEPRINT ARCHITECTURE
+    // 5. BUILD BLUEPRINT ARCHITECTURE & LOBBY DISPLAYS
     // =========================================================================
     addWallSegment(-10.2, -7.5, -9.6, -7.5, 0.24);
     addWindowWall(-9.6, -7.5, -7.0, -7.5, 0.24);
@@ -960,20 +1087,21 @@
       addFramelessGlassWall(xStart, -2.6, xEnd, -2.6, true, 0.5, 0.84, -1);
     }
 
-    // West & East Wing Offices (2-4 & 2'-4')
+    // West Wing Offices (2-4)
     addWallSegment(-10.2, 1.35, -6.6, 1.35, 0.12);
     addWallSegment(-10.2, 4.4, -6.6, 4.4, 0.12);
-    addFramelessGlassWall(-6.6, -1.7, -6.6, 1.35, true, 0.35, 0.9, -1);
-    addFramelessGlassWall(-6.6, 1.35, -6.6, 4.4, true, 0.5, 0.9, -1);
-    addFramelessGlassWall(-6.6, 4.4, -6.6, 7.5, true, 0.5, 0.9, -1);
+    addFramelessGlassWall(-6.6, -1.7, -6.6, 1.35, true, 0.35, 0.9, -1, false);
+    addFramelessGlassWall(-6.6, 1.35, -6.6, 4.4, true, 0.5, 0.9, -1, false);
+    addFramelessGlassWall(-6.6, 4.4, -6.6, 7.5, true, 0.5, 0.9, -1, false);
 
+    // East Wing Offices (2'-4') — matching right-side photo (frosted front glass on 4')
     addWallSegment(6.6, 1.35, 10.2, 1.35, 0.12);
     addWallSegment(6.6, 4.4, 10.2, 4.4, 0.12);
-    addFramelessGlassWall(6.6, -1.7, 6.6, 1.35, true, 0.35, 0.9, 1);
-    addFramelessGlassWall(6.6, 1.35, 6.6, 4.4, true, 0.5, 0.9, 1);
-    addFramelessGlassWall(6.6, 4.4, 6.6, 7.5, true, 0.5, 0.9, 1);
+    addFramelessGlassWall(6.6, -1.7, 6.6, 1.35, true, 0.35, 0.9, 1, false);
+    addFramelessGlassWall(6.6, 1.35, 6.6, 4.4, true, 0.5, 0.9, 1, false);
+    addFramelessGlassWall(6.6, 4.4, 6.6, 7.5, true, 0.5, 0.9, 1, true);
 
-    // Structural Cement Pillars (Single pillar per top corner + 2 central columns)
+    // Structural Cement Pillars + Entrance Lobby TV Displays (matching entrance photo)
     const columnCoords = [
       [-2.1, 2.2, 0.88],
       [2.1, 2.2, 0.88],
@@ -990,8 +1118,26 @@
       archGroup.add(cSkirt);
     }
 
+    // Wall-mounted screens facing the entrance lobby (+Z) on the two central columns
+    const bannerTexL = createDisplayBannerTexture('WORKSPACE STUDIO', 'ARCHITECTURAL & DESIGN HUB');
+    const bannerTexR = createDisplayBannerTexture('WELCOME & LOUNGE', 'COLLABORATIVE SPACE');
+    for (const [bx, tex] of [[-2.1, bannerTexL], [2.1, bannerTexR]]) {
+      const tvGroup = new THREE.Group();
+      tvGroup.position.set(bx, 1.62, 2.66);
+      const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.46, 0.035), matBlackMetal);
+      bezel.castShadow = true;
+      tvGroup.add(bezel);
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.73, 0.41),
+        new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.25 })
+      );
+      screen.position.z = 0.019;
+      tvGroup.add(screen);
+      archGroup.add(tvGroup);
+    }
+
     // =========================================================================
-    // 6. CEILING, LINEAR LED STRIPS & POD SQUARE LED PANELS
+    // 6. CEILING, COVE LED FRAME, DOWNLIGHTS & SECURITY CAMERAS
     // =========================================================================
     const ceilingGroup = new THREE.Group();
     ceilingGroup.visible = false;
@@ -1027,11 +1173,51 @@
       ceilingGroup.add(led);
     }
 
+    // Corridor linear LEDs + Right-side angled linear LEDs (from right-side photo)
     addBulkheadWithLed(-10.0, -2.55, 10.0, -2.55, 0.48);
     addBulkheadWithLed(-6.55, -2.55, -6.55, 7.3, 0.48);
     addBulkheadWithLed(6.55, -2.55, 6.55, 7.3, 0.48);
-    addBulkheadWithLed(-5.8, 1.5, -2.4, -2.1, 0);
+    addBulkheadWithLed(0, -2.4, 0, 1.8, 0.36);
     addBulkheadWithLed(5.8, 1.5, 2.4, -2.1, 0);
+    addBulkheadWithLed(6.2, 5.2, 2.5, 2.5, 0);
+
+    // Entrance Lobby Square Cove LED Frame (matching entrance photo)
+    const coveSize = 3.2;
+    const coveZ = 4.6;
+    const coveTray = new THREE.Mesh(new THREE.BoxGeometry(coveSize, 0.05, coveSize), matWhitePanel);
+    coveTray.position.set(0, H - 0.025, coveZ);
+    ceilingGroup.add(coveTray);
+
+    const halfCove = coveSize / 2;
+    addBulkheadWithLed(-halfCove, coveZ - halfCove, halfCove, coveZ - halfCove, 0);
+    addBulkheadWithLed(-halfCove, coveZ + halfCove, halfCove, coveZ + halfCove, 0);
+    addBulkheadWithLed(-halfCove, coveZ - halfCove, -halfCove, coveZ + halfCove, 0);
+    addBulkheadWithLed(halfCove, coveZ - halfCove, halfCove, coveZ + halfCove, 0);
+
+    // Recessed circular LED downlights & ceiling security cameras
+    const downlightCoords = [
+      [-1.1, 3.6], [1.1, 3.6], [-1.1, 5.6], [1.1, 5.6],
+      [-3.4, 4.2], [3.4, 4.2], [-3.4, 6.2], [3.4, 6.2],
+      [4.5, -0.4], [4.5, 2.6], [4.5, 5.6]
+    ];
+    for (const [dx, dz] of downlightCoords) {
+      const dl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.015, 16), matDownlight);
+      dl.position.set(dx, H - 0.008, dz);
+      ceilingGroup.add(dl);
+    }
+
+    for (const [camX, camZ] of [[-2.1, 3.2], [2.1, 3.2], [0, 2.6]]) {
+      const camGroup = new THREE.Group();
+      camGroup.position.set(camX, H - 0.06, camZ);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12, 0, Math.PI * 2, 0, Math.PI / 2), matCeramic);
+      dome.rotation.x = Math.PI;
+      camGroup.add(dome);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 10), matBlackMetal);
+      lens.position.set(0, -0.04, 0.02);
+      lens.rotation.x = 0.6;
+      camGroup.add(lens);
+      ceilingGroup.add(camGroup);
+    }
 
     for (let i = 0; i < 7; i++) {
       const px = -6.4 + (i + 0.5) * podWidth;
@@ -1041,7 +1227,7 @@
     }
 
     // =========================================================================
-    // 7. MODULAR FURNITURE FACTORY
+    // 7. MODULAR FURNITURE FACTORY (INCLUDING PHOTO-MATCHED MESH CHAIR & POUFS)
     // =========================================================================
     const decorGroup = new THREE.Group();
     scene.add(decorGroup);
@@ -1060,62 +1246,127 @@
       return group;
     }
 
+    // PHOTO 1 BUILDER: Ergonomic Mesh Back + Dark Brown Leather Cushion + T-Arms + 5-Star Base
     function buildChairMesh() {
       const g = new THREE.Group();
+
+      // 5-star caster base & wheels
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 0.26), matBlackMetal);
-        leg.position.set(Math.sin(a) * 0.13, 0.045, Math.cos(a) * 0.13);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.028, 0.27), matBlackMetal);
+        leg.position.set(Math.sin(a) * 0.135, 0.048, Math.cos(a) * 0.135);
         leg.rotation.y = a;
+        leg.castShadow = true;
         g.add(leg);
+
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.026, 10), matBlackMetal);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(Math.sin(a) * 0.255, 0.026, Math.cos(a) * 0.255);
+        g.add(wheel);
       }
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.38, 10), matChrome);
+
+      // Pneumatic height cylinder
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.37, 12), matBlackMetal);
       cyl.position.y = 0.24;
       g.add(cyl);
 
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.43), matChairFabric);
+      // Dark brown contoured leather seat cushion
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.075, 0.45), matChairLeatherBrown);
       seat.position.y = 0.45;
-      seat.castShadow = true;
+      seat.castShadow = true; seat.receiveShadow = true;
       g.add(seat);
 
-      const backFrame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.04), matChairFabric);
-      backFrame.position.set(0, 0.77, -0.2);
-      backFrame.rotation.x = -0.08;
-      backFrame.castShadow = true;
-      g.add(backFrame);
+      const seatFrontRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.46, 12), matChairLeatherBrown);
+      seatFrontRoll.rotation.z = Math.PI / 2;
+      seatFrontRoll.position.set(0, 0.448, 0.215);
+      g.add(seatFrontRoll);
 
-      for (const s of [-1, 1]) {
-        const armV = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.18, 0.025), matBlackMetal);
-        armV.position.set(s * 0.22, 0.55, -0.02);
-        g.add(armV);
-        const armH = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.22), matBlackMetal);
-        armH.position.set(s * 0.22, 0.64, 0.01);
-        g.add(armH);
+      // Rear lumbar spine bracket connecting seat to mesh backrest
+      const spine = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 0.05), matBlackMetal);
+      spine.position.set(0, 0.51, -0.22);
+      spine.rotation.x = -0.15;
+      g.add(spine);
+
+      // Mesh backrest with perimeter frame & open lumbar gap (matching photo 1)
+      const backGroup = new THREE.Group();
+      backGroup.position.set(0, 0.78, -0.23);
+      backGroup.rotation.x = -0.09;
+
+      const backW = 0.45, backH = 0.52;
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(backW, 0.032, 0.028), matBlackMetal);
+      topBar.position.y = backH / 2 - 0.016;
+      backGroup.add(topBar);
+
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(backW, 0.032, 0.028), matBlackMetal);
+      botBar.position.y = -backH / 2 + 0.016;
+      backGroup.add(botBar);
+
+      for (const sx of [-1, 1]) {
+        const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.028, backH, 0.028), matBlackMetal);
+        sideRail.position.set(sx * (backW / 2 - 0.014), 0, 0);
+        backGroup.add(sideRail);
       }
+
+      // Upper mesh panel + lower lumbar mesh panel (leaving an open ergonomic slot between them)
+      const upperMesh = new THREE.Mesh(new THREE.PlaneGeometry(backW - 0.04, 0.31), matChairMesh);
+      upperMesh.position.set(0, 0.095, 0.002);
+      upperMesh.castShadow = true;
+      backGroup.add(upperMesh);
+
+      const lowerMesh = new THREE.Mesh(new THREE.PlaneGeometry(backW - 0.05, 0.1), matChairMesh);
+      lowerMesh.position.set(0, -0.155, 0.002);
+      backGroup.add(lowerMesh);
+
+      g.add(backGroup);
+
+      // T-shaped adjustable armrests (matching photo 1)
+      for (const s of [-1, 1]) {
+        const armPost = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.21, 0.042), matBlackMetal);
+        armPost.position.set(s * 0.255, 0.56, -0.02);
+        armPost.castShadow = true;
+        g.add(armPost);
+
+        const armPad = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.028, 0.24), matBlackMetal);
+        armPad.position.set(s * 0.255, 0.67, 0.01);
+        armPad.castShadow = true;
+        g.add(armPad);
+      }
+
       return g;
     }
 
     function buildPlantMesh(scale = 1.0) {
       const g = new THREE.Group();
       g.scale.setScalar(scale);
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.34, 14), matCeramic);
-      pot.position.y = 0.17;
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.145, 0.38, 16), matCeramic);
+      pot.position.y = 0.19;
       pot.castShadow = true;
       g.add(pot);
 
-      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 12), matSoil);
-      soil.position.y = 0.33;
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 12), matSoil);
+      soil.position.y = 0.37;
       g.add(soil);
 
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
         const r = 0.11 + (i % 3) * 0.05;
-        const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 + (i % 2) * 0.04, 1), matPlantLeaf);
-        leaf.scale.set(1.2, 0.65, 0.9);
-        leaf.position.set(Math.cos(a) * r, 0.55 + (i % 4) * 0.11, Math.sin(a) * r);
+        const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.145 + (i % 2) * 0.04, 1), matPlantLeaf);
+        leaf.scale.set(1.25, 0.62, 0.88);
+        leaf.position.set(Math.cos(a) * r, 0.58 + (i % 4) * 0.12, Math.sin(a) * r);
         leaf.castShadow = true;
         g.add(leaf);
       }
+      return g;
+    }
+
+    function buildGlobeLamp() {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.025, 14), matBlackMetal);
+      base.position.y = 0.0125;
+      g.add(base);
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), matGlobeGlow);
+      globe.position.y = 0.11;
+      g.add(globe);
       return g;
     }
 
@@ -1137,7 +1388,6 @@
       return mGroup;
     }
 
-    // 2-Person Facing Pod Desk (compact for 7 front pods & spacious variant for top-left corner)
     function buildDualFacingPodDesk(deskW = 0.78, deskL = 1.24) {
       const g = new THREE.Group();
 
@@ -1187,19 +1437,15 @@
       return g;
     }
 
-    // NEW: 4-Person Team Benching Island (2x2 facing cluster for bottom-left & bottom-right offices)
     function buildQuadFacingDesk() {
       const g = new THREE.Group();
-      const deskLenX = 2.04; // Two workstations side-by-side along X
-      const deskDepZ = 1.12; // Two people facing each other across Z
+      const deskLenX = 2.04, deskDepZ = 1.12;
 
-      // Oak tabletop
       const top = new THREE.Mesh(new THREE.BoxGeometry(deskLenX, 0.038, deskDepZ), matDeskOak);
       top.position.y = 0.74;
       top.castShadow = true; top.receiveShadow = true;
       g.add(top);
 
-      // White slab end & center legs
       for (const sx of [-deskLenX / 2 + 0.05, 0, deskLenX / 2 - 0.05]) {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.72, deskDepZ - 0.08), matWhitePanel);
         leg.position.set(sx, 0.36, 0);
@@ -1207,15 +1453,12 @@
         g.add(leg);
       }
 
-      // Low desktop privacy / modesty divider along the center
       const divider = new THREE.Mesh(new THREE.BoxGeometry(deskLenX - 0.08, 0.24, 0.026), matWhitePanel);
       divider.position.set(0, 0.86, 0);
       divider.castShadow = true;
       g.add(divider);
 
-      // 4 Workstations (2 on North side facing +Z, 2 on South side facing -Z)
       for (const seatX of [-0.52, 0.52]) {
-        // North seat (-Z side, facing +Z)
         const monN = buildMonitor(Math.PI);
         monN.position.set(seatX, 0.76, -0.11);
         g.add(monN);
@@ -1226,10 +1469,9 @@
 
         const chN = buildChairMesh();
         chN.position.set(seatX, 0, -0.72);
-        chN.rotation.y = 0; // Backrest at -Z, faces +Z
+        chN.rotation.y = 0;
         g.add(chN);
 
-        // South seat (+Z side, facing -Z)
         const monS = buildMonitor(0);
         monS.position.set(seatX, 0.76, 0.11);
         g.add(monS);
@@ -1240,7 +1482,7 @@
 
         const chS = buildChairMesh();
         chS.position.set(seatX, 0, 0.72);
-        chS.rotation.y = Math.PI; // Backrest at +Z, faces -Z
+        chS.rotation.y = Math.PI;
         g.add(chS);
       }
 
@@ -1264,7 +1506,8 @@
       return g;
     }
 
-    function buildSingleWorkstation() {
+    // Styled desk matching right-side photo (oak top, white legs, desk plant & warm globe lamp)
+    function buildSingleWorkstation(withDecor = false) {
       const g = new THREE.Group();
       const deskW = 1.5, deskD = 0.74;
       const top = new THREE.Mesh(new THREE.BoxGeometry(deskW, 0.038, deskD), matDeskOak);
@@ -1279,15 +1522,24 @@
         g.add(panel);
       }
 
-      for (const mx of [-0.24, 0.24]) {
-        const m = buildMonitor(mx < 0 ? 0.14 : -0.14);
-        m.position.set(mx, 0.76, -deskD / 2 + 0.18);
-        g.add(m);
-      }
+      if (withDecor) {
+        const deskPlant = buildPlantMesh(0.32);
+        deskPlant.position.set(-0.52, 0.76, -0.06);
+        g.add(deskPlant);
 
-      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.014, 0.12), matBlackMetal);
-      kb.position.set(0, 0.766, 0.12);
-      g.add(kb);
+        const lamp = buildGlobeLamp();
+        lamp.position.set(0.52, 0.76, -0.14);
+        g.add(lamp);
+      } else {
+        for (const mx of [-0.24, 0.24]) {
+          const m = buildMonitor(mx < 0 ? 0.14 : -0.14);
+          m.position.set(mx, 0.76, -deskD / 2 + 0.18);
+          g.add(m);
+        }
+        const kb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.014, 0.12), matBlackMetal);
+        kb.position.set(0, 0.766, 0.12);
+        g.add(kb);
+      }
 
       const ch = buildChairMesh();
       ch.position.set(0, 0, 0.6);
@@ -1323,6 +1575,55 @@
       return g;
     }
 
+    // Round upholstered ottoman / pouf (olive or cream, matching entrance photo 3)
+    function buildPouf(isOlive = false) {
+      const g = new THREE.Group();
+      const mat = isOlive ? matPoufOlive : matPoufCream;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.38, 22), mat);
+      body.position.y = 0.19;
+      body.castShadow = true; body.receiveShadow = true;
+      g.add(body);
+      const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.05, 22), mat);
+      topCap.position.y = 0.39;
+      topCap.castShadow = true;
+      g.add(topCap);
+      return g;
+    }
+
+    // Round black-metal & oak coffee table with floral centerpiece (matching entrance photo 3)
+    function buildRoundCoffeeTable() {
+      const g = new THREE.Group();
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.035, 24), matDeskOak);
+      top.position.y = 0.41;
+      top.castShadow = true; top.receiveShadow = true;
+      g.add(top);
+
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.016, 10, 28), matBlackMetal);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.41;
+      g.add(rim);
+
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.4, 10), matBlackMetal);
+        leg.position.set(Math.cos(a) * 0.34, 0.2, Math.sin(a) * 0.34);
+        leg.castShadow = true;
+        g.add(leg);
+      }
+
+      // White ceramic bowl with flowers
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.075, 0.09, 16), matCeramic);
+      bowl.position.y = 0.47;
+      g.add(bowl);
+      for (let f = 0; f < 6; f++) {
+        const fa = (f / 6) * Math.PI * 2;
+        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), matPoufCream);
+        petal.position.set(Math.cos(fa) * 0.045, 0.53, Math.sin(fa) * 0.045);
+        g.add(petal);
+      }
+      return g;
+    }
+
     function buildSofa(w = 2.15) {
       const g = new THREE.Group();
       const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, 0.84), matSofaFabric);
@@ -1350,29 +1651,18 @@
       return g;
     }
 
-    function buildCoffeeTable() {
-      const g = new THREE.Group();
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 0.7), matDeskOak);
-      top.position.y = 0.42;
-      top.castShadow = true;
-      g.add(top);
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.38, 0.52), matBlackMetal);
-      base.position.y = 0.21;
-      g.add(base);
-      return g;
-    }
-
     const catalogBuilders = {
-      quadDesk:     { label: '4-Person Desk',     build: () => buildQuadFacingDesk() },
-      dualDesk:     { label: '2-Person Pod Desk', build: () => buildDualFacingPodDesk(0.78, 1.24) },
-      execDualDesk: { label: '2-Person Suite Desk', build: () => buildDualFacingPodDesk(1.12, 1.65) },
-      singleDesk:   { label: 'Single Desk',       build: () => buildSingleWorkstation() },
-      confTable:    { label: '6-Seat Meeting',    build: () => buildConferenceTable() },
-      sofa:         { label: 'Lounge Sofa',       build: () => buildSofa(2.15) },
-      coffeeTable:  { label: 'Coffee Table',      build: () => buildCoffeeTable() },
-      cabinetPlant: { label: 'Cabinet + Plant',   build: () => buildCabinetWithPlant() },
-      chair:        { label: 'Task Chair',        build: () => buildChairMesh() },
-      plant:        { label: 'Floor Plant',       build: () => buildPlantMesh(1.0) }
+      quadDesk:     { label: '4-Person Desk',      build: () => buildQuadFacingDesk() },
+      dualDesk:     { label: '2-Person Pod Desk',  build: () => buildDualFacingPodDesk(0.78, 1.24) },
+      execDualDesk: { label: '2-Person Suite Desk',build: () => buildDualFacingPodDesk(1.12, 1.65) },
+      singleDesk:   { label: 'Single Desk',        build: () => buildSingleWorkstation(false) },
+      confTable:    { label: '6-Seat Meeting',     build: () => buildConferenceTable() },
+      pouf:         { label: 'Lounge Pouf',        build: () => buildPouf(false) },
+      roundTable:   { label: 'Round Coffee Table', build: () => buildRoundCoffeeTable() },
+      sofa:         { label: 'Lounge Sofa',        build: () => buildSofa(2.15) },
+      cabinetPlant: { label: 'Cabinet + Plant',    build: () => buildCabinetWithPlant() },
+      chair:        { label: 'Mesh Chair',         build: () => buildChairMesh() },
+      plant:        { label: 'Floor Plant',        build: () => buildPlantMesh(1.0) }
     };
 
     function spawnFurniture(type, x, z, rotY = 0) {
@@ -1385,7 +1675,7 @@
     }
 
     // =========================================================================
-    // 8. POPULATE DEFAULT OFFICE LAYOUT (WITH 2-PERSON TOP-LEFT & 4-PERSON BOTTOM CORNERS)
+    // 8. POPULATE DEFAULT OFFICE LAYOUT
     // =========================================================================
     function populateDefaultFurniture() {
       setSelectedFurniture(null);
@@ -1393,7 +1683,7 @@
         decorGroup.remove(decorGroup.children[0]);
       }
 
-      // Top-Left Corner Suite (1): Spacious 2-Person Facing Office
+      // Top-Left Corner Suite (1): 2-Person Facing Office
       spawnFurniture('execDualDesk', -8.3, -5.05, 0);
       spawnFurniture('cabinetPlant', -8.3, -7.12, 0);
       spawnFurniture('plant', -9.75, -7.0, 0);
@@ -1410,31 +1700,45 @@
         spawnFurniture('cabinetPlant', cx - 0.42, -5.42, 0);
       }
 
-      // Middle Side Wing Offices (2, 3 and 2', 3'): Single Workstations
+      // West Wing Offices (2-4): 2 single desks + 4-person bottom-left desk
       for (const wz of [-0.2, 2.88]) {
         spawnFurniture('singleDesk', -8.85, wz, Math.PI / 2);
         spawnFurniture('plant', -9.75, wz + 1.1, 0);
-
-        spawnFurniture('singleDesk', 8.85, wz, -Math.PI / 2);
-        spawnFurniture('plant', 9.75, wz + 1.1, 0);
       }
-
-      // Bottom-Left (4) & Bottom-Right (4') Offices: 4-Person Team Benching Islands
       spawnFurniture('quadDesk', -8.82, 5.95, 0);
+
+      // East Wing Offices (2'-4'): styled per right-side photo + 4-person bottom-right desk
+      const d2 = buildSingleWorkstation(true);
+      d2.position.set(8.85, 0, -0.2);
+      d2.rotation.y = -Math.PI / 2;
+      registerFurniture(d2, 'Right Office 2 Desk', 'singleDesk');
+      spawnFurniture('plant', 9.75, 0.9, 0);
+
+      const d3 = buildSingleWorkstation(true);
+      d3.position.set(8.85, 0, 2.88);
+      d3.rotation.y = -Math.PI / 2;
+      registerFurniture(d3, 'Right Office 3 Desk', 'singleDesk');
+      spawnFurniture('plant', 9.75, 3.98, 0);
+
       spawnFurniture('quadDesk', 8.82, 5.95, 0);
 
-      // South Central Lounge
-      const rug = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.012, 3.2), matRug);
+      // Entrance Lobby Lounge (matching entrance photo 3: rug, 4 poufs, round table, column plants)
+      const rug = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.012, 2.6), matRug);
       rug.position.set(0, 0.008, 4.75);
       rug.receiveShadow = true;
-      registerFurniture(rug, 'Lounge Rug', 'rug');
+      registerFurniture(rug, 'Lobby Rug', 'rug');
 
-      spawnFurniture('sofa', -1.45, 4.75, Math.PI / 2);
-      spawnFurniture('sofa', 1.45, 4.75, -Math.PI / 2);
-      spawnFurniture('coffeeTable', 0, 4.75, 0);
+      spawnFurniture('roundTable', 0, 4.75, 0);
 
-      spawnFurniture('plant', -4.8, 6.7, 0);
-      spawnFurniture('plant', 4.8, 6.7, 0);
+      const p1 = buildPouf(false); p1.position.set(-0.78, 0, 5.25); registerFurniture(p1, 'Cream Pouf', 'pouf');
+      const p2 = buildPouf(true);  p2.position.set(-0.72, 0, 4.15); registerFurniture(p2, 'Olive Pouf', 'pouf');
+      const p3 = buildPouf(false); p3.position.set(0.76, 0, 4.25);  registerFurniture(p3, 'Cream Pouf', 'pouf');
+      const p4 = buildPouf(true);  p4.position.set(0.78, 0, 5.32);  registerFurniture(p4, 'Olive Pouf', 'pouf');
+
+      // Potted plants flanking the two central lobby pillars
+      spawnFurniture('plant', -2.1, 3.25, 0);
+      spawnFurniture('plant', 2.1, 3.25, 0);
+
       updateFurnitureCount();
     }
 
@@ -1751,6 +2055,7 @@
         l.color.setHex(m.ptCol);
       });
       matLinearLed.emissiveIntensity = m.ledInt;
+      matDownlight.emissiveIntensity = m.ledInt * 0.95;
       renderer.toneMappingExposure = m.exposure;
       ['day', 'eve', 'focus'].forEach(k => {
         document.getElementById(`mood-${k}`).classList.toggle('active', k === key);
@@ -1777,7 +2082,7 @@
       ceilBtn.classList.toggle('on', visible);
     }
 
-    function enterWalkMode(startPos = new THREE.Vector3(0, 1.62, 5.8), lookAt = new THREE.Vector3(0, 1.55, -4.0)) {
+    function enterWalkMode(startPos = new THREE.Vector3(0, 1.62, 6.6), lookAt = new THREE.Vector3(0, 1.62, 1.5)) {
       isWalkMode = true;
       camLerp = null;
       controls.enabled = false;
@@ -1795,7 +2100,7 @@
         ? 'Use Pad to Walk • Drag Screen to Look 360°'
         : 'Free Walk: WASD / Arrows to Move • Shift = Fast • Drag to Look 360°';
 
-      ['iso', 'top', 'pods', 'corner', 'walk'].forEach(k => {
+      ['iso', 'entrance', 'rightwing', 'top', 'walk'].forEach(k => {
         document.getElementById(`cam-${k}`).classList.toggle('active', k === 'walk');
       });
     }
@@ -1941,10 +2246,10 @@
     function getPresets() {
       const mob = isMobileViewport();
       return {
-        iso:    { pos: new THREE.Vector3(mob ? 22 : 17.5, mob ? 21 : 16.5, mob ? 22 : 17.5), target: new THREE.Vector3(0, 0.5, 0.4), ceil: false },
-        top:    { pos: new THREE.Vector3(0, mob ? 33 : 26.5, 0.01),                          target: new THREE.Vector3(0, 0, 0),     ceil: false },
-        pods:   { pos: new THREE.Vector3(0, 1.58, 2.4),                                      target: new THREE.Vector3(0, 1.45, -4.5), ceil: true },
-        corner: { pos: new THREE.Vector3(1.6, 1.55, 0.8),                                    target: new THREE.Vector3(7.6, 1.4, -4.4), ceil: true }
+        iso:       { pos: new THREE.Vector3(mob ? 22 : 17.5, mob ? 21 : 16.5, mob ? 22 : 17.5), target: new THREE.Vector3(0, 0.5, 0.4), ceil: false },
+        entrance:  { pos: new THREE.Vector3(0, 1.62, 6.7),                                      target: new THREE.Vector3(0, 1.65, 1.6), ceil: true },
+        rightwing: { pos: new THREE.Vector3(1.5, 1.58, 4.8),                                     target: new THREE.Vector3(8.5, 1.45, 0.5), ceil: true },
+        top:       { pos: new THREE.Vector3(0, mob ? 33 : 26.5, 0.01),                          target: new THREE.Vector3(0, 0, 0),     ceil: false }
       };
     }
 
@@ -1960,15 +2265,15 @@
         endTgt: p.target.clone(),
         t: 0
       };
-      ['iso', 'top', 'pods', 'corner', 'walk'].forEach(k => {
+      ['iso', 'entrance', 'rightwing', 'top', 'walk'].forEach(k => {
         document.getElementById(`cam-${k}`).classList.toggle('active', k === key);
       });
     }
 
     document.getElementById('cam-iso').addEventListener('click', () => setCameraPreset('iso'));
+    document.getElementById('cam-entrance').addEventListener('click', () => setCameraPreset('entrance'));
+    document.getElementById('cam-rightwing').addEventListener('click', () => setCameraPreset('rightwing'));
     document.getElementById('cam-top').addEventListener('click', () => setCameraPreset('top'));
-    document.getElementById('cam-pods').addEventListener('click', () => setCameraPreset('pods'));
-    document.getElementById('cam-corner').addEventListener('click', () => setCameraPreset('corner'));
     document.getElementById('cam-walk').addEventListener('click', () => enterWalkMode());
 
     ceilBtn.addEventListener('click', () => setCeiling(!ceilingGroup.visible));
