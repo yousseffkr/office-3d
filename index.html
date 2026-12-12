@@ -3536,6 +3536,7 @@
     invalidate(3000);
     animate();
     if (location.hash === '#tour') startTour();
+    window.addEventListener('hashchange', () => { if (location.hash === '#tour') startTour(); });
   </script>
 </body>
 </html>
