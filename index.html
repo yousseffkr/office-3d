@@ -155,6 +155,16 @@
       transition: opacity 0.26s ease;
     }
     #cut.on { opacity: 1; }
+    #cut p {
+      position: absolute;
+      inset: 50% 0 auto;
+      text-align: center;
+      font-size: 14px;
+      font-stretch: 112%;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    #cut.waiting p { opacity: 0.75; }
     :root[data-mood="eve"] #cut { background: #1d1916; }
 
     /* ---------- Panels ---------- */
@@ -461,13 +471,13 @@
   <!-- Plan linework shared by the loading screen and the key plan (1 unit = 1 m) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
-      <path id="plan-walls" pathLength="1" d="M1.1 7.5H10.2V-7.5H6.4V-5.8H-6.4V-7.5H-10.2V7.5H-1.1M-10.2 1.35H-6.6M-10.2 4.4H-6.6M6.6 1.35H10.2M6.6 4.4H10.2M-2.54 1.76h.88v.88h-.88zM1.66 1.76h.88v.88h-.88z" />
-      <path id="plan-glass" pathLength="1" d="M-10.2 -2.6H10.2M-6.4 -5.8V-2.6M-4.571 -5.8V-2.6M-2.743 -5.8V-2.6M-.914 -5.8V-2.6M.914 -5.8V-2.6M2.743 -5.8V-2.6M4.571 -5.8V-2.6M6.4 -5.8V-2.6M-7.95 -2.6V-1.7H-6.6V7.5M7.95 -2.6V-1.7H6.6V7.5M-1.1 7.5H1.1" />
+      <path id="plan-walls" pathLength="1" d="M1.1 7.5H8.92M10.02 7.5H10.2V-7.5H6.4V-5.8H-6.4V-7.5H-10.2V7.5H-1.1M-10.2 1.35H-6.6M-10.2 4.4H-6.6M6.6 1.35H10.2M6.6 4.4H10.2M-2.54 1.76h.88v.88h-.88zM1.66 1.76h.88v.88h-.88z" />
+      <path id="plan-glass" pathLength="1" d="M-10.2 -2.6H10.2M-6.4 -5.8V-2.6M-4.571 -5.8V-2.6M-2.743 -5.8V-2.6M-.914 -5.8V-2.6M.914 -5.8V-2.6M2.743 -5.8V-2.6M4.571 -5.8V-2.6M6.4 -5.8V-2.6M-7.95 -2.6V-1.7H-6.6V7.5M7.95 -2.6V-1.7H6.6V7.5M-1.1 7.5H1.1M8.92 7.5H10.02" />
     </defs>
   </svg>
 
   <div id="canvas-container"></div>
-  <div id="cut"></div>
+  <div id="cut"><p>Preparing the interior</p></div>
 
   <div id="loader" role="status">
     <svg viewBox="-10.5 -7.8 21 15.6" aria-hidden="true">
@@ -536,6 +546,8 @@
         <button id="cam-top">Top-down plan</button>
         <button id="cam-entrance">Entrance lobby</button>
         <button id="cam-rightwing">Right wing</button>
+        <button id="cam-lounge">Lounge</button>
+        <button id="cam-coffee">Coffee corner</button>
         <button id="cam-walk" class="span-2">Free walk</button>
       </div>
     </div>
@@ -592,6 +604,10 @@
         <button data-type="cabinetPlant">Cabinet + plant</button>
         <button data-type="chair">Mesh chair</button>
         <button data-type="plant">Floor plant</button>
+        <button data-type="leatherSofa">Leather sofa</button>
+        <button data-type="marbleTable">Marble table</button>
+        <button data-type="palm">Palm</button>
+        <button data-type="coffeeCorner">Coffee corner</button>
       </div>
     </div>
 
@@ -1042,6 +1058,109 @@
     const matRug = std({ color: 0xb9ad9a, roughness: 1, bumpMap: bumpWeave, bumpScale: 2.4 }, [4, 4]);
     const matRugEdge = std({ color: 0x7d705f, roughness: 1, bumpMap: bumpWeave, bumpScale: 2.4 }, [4, 4]);
     const matCeramic = std({ color: 0xe7e1d6, roughness: 0.38 });
+
+    // Lobby lounge and coffee corner, colours taken from the client's reference photo
+    const texWalnut = canvasTexture(1024, 512, (ctx, w, h) => {
+      const rnd = seeded(67);
+      ctx.fillStyle = '#715439';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 620; i++) {
+        const y = rnd() * h, amp = 2 + rnd() * 9, ph = rnd() * 6.28, k = rnd() > 0.6 ? 2 : 1;
+        ctx.strokeStyle = rnd() > 0.45 ? `rgba(48,29,18,${0.05 + rnd() * 0.16})` : `rgba(168,124,90,${0.05 + rnd() * 0.12})`;
+        ctx.lineWidth = 0.6 + rnd() * 2.6;
+        for (const dy of [0, y < 20 ? h : y > h - 20 ? -h : null]) {
+          if (dy === null) continue;
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 32) ctx.lineTo(x, y + dy + Math.sin((x / w) * 6.2832 * k + ph) * amp);
+          ctx.stroke();
+        }
+      }
+    }, { aniso: 8 });
+    const texMarble = canvasTexture(1024, 1024, (ctx, w, h) => {
+      const rnd = seeded(71);
+      ctx.fillStyle = '#f1ede6';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 60; i++) {
+        const x = rnd() * w, y = rnd() * h, r = 60 + rnd() * 220;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, rnd() > 0.5 ? 'rgba(196,186,174,0.16)' : 'rgba(255,255,255,0.3)');
+        g.addColorStop(1, 'rgba(240,236,230,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+      for (let i = 0; i < 26; i++) {
+        let x = rnd() * w, y = -20, dir = 0.5 + rnd() * 0.9;
+        const main = i < 8;
+        ctx.strokeStyle = main ? `rgba(150,134,118,${0.3 + rnd() * 0.25})` : `rgba(170,156,142,${0.12 + rnd() * 0.18})`;
+        ctx.lineWidth = main ? 2 + rnd() * 3 : 0.8 + rnd();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        while (y < h + 20) { x += (rnd() - 0.5 + dir * 0.45) * 54; y += 16 + rnd() * 30; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+    }, { aniso: 8 });
+    // Interlocking petal loops, raised from a sand-coloured ground
+    const loopLines = (ctx, size, line, width) => {
+      const rnd = seeded(83), cell = size / 4;
+      ctx.lineCap = 'round';
+      for (let j = -1; j <= 4; j++) {
+        for (let i = -1; i <= 4; i++) {
+          for (const [ox, oy] of [[0, 0], [0.5, 0.5]]) {
+            const sx = ((i + 4) % 4), sy = ((j + 4) % 4);
+            const jitter = Math.sin(sx * 12.9 + sy * 78.2 + ox * 37) * 0.05;
+            const cx = (i + 0.5 + ox + jitter) * cell, cy = (j + 0.5 + oy - jitter) * cell;
+            for (let k = 0; k < 6; k++) {
+              const a = (k / 6) * 6.2832 + jitter * 5;
+              ctx.strokeStyle = line(rnd);
+              ctx.lineWidth = width;
+              ctx.beginPath();
+              ctx.arc(cx, cy, cell * 0.5, a + 0.1, a + 0.94);
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, cell * 0.3, cell * 0.2, jitter * 14, 0.3, 5.6);
+            ctx.stroke();
+          }
+        }
+      }
+    };
+    const texRugLoops = canvasTexture(768, 768, (ctx, w) => {
+      const rnd = seeded(89);
+      ctx.fillStyle = '#cdbba6';
+      ctx.fillRect(0, 0, w, w);
+      for (let i = 0; i < 26000; i++) {
+        ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,246,232,0.14)' : 'rgba(110,88,68,0.1)';
+        ctx.fillRect(rnd() * w, rnd() * w, 3, 1.5);
+      }
+      loopLines(ctx, w, () => 'rgba(128,104,82,0.28)', 13);
+      loopLines(ctx, w, () => 'rgba(240,228,210,0.85)', 7);
+    }, { aniso: 8 });
+    const bumpRugLoops = canvasTexture(512, 512, (ctx, w) => {
+      ctx.fillStyle = '#585858';
+      ctx.fillRect(0, 0, w, w);
+      loopLines(ctx, w, () => '#e8e8e8', 6);
+    }, { srgb: false });
+
+    const matCognac = std({ color: 0x85502c, roughness: 0.42, bumpMap: bumpLeather, bumpScale: 0.45 }, [4, 4]);
+    const matPillowCream = std({ color: 0xd9ccb8, roughness: 0.95, bumpMap: bumpWeave, bumpScale: 1.1 }, [7, 7]);
+    const matPillowTaupe = std({ color: 0x9c8b78, roughness: 0.95, bumpMap: bumpWeave, bumpScale: 1.1 }, [7, 7]);
+    const matPoufMustard = std({ color: 0xc88a1c, roughness: 0.95, bumpMap: bumpWeave, bumpScale: 1.2 }, [8, 8]);
+    const matPoufRust = std({ color: 0x9c5122, roughness: 0.95, bumpMap: bumpWeave, bumpScale: 1.2 }, [8, 8]);
+    const matMarble = std({ map: texMarble, roughness: 0.2 }, [0.9, 0.9]);
+    const matRugCream = std({ map: texRugLoops, roughness: 1, bumpMap: bumpRugLoops, bumpScale: 3 }, [1.15, 1.15]);
+    const matPlanter = std({ color: 0xdccdb6, roughness: 0.7 });
+    const matWalnut = std({ map: texWalnut, roughness: 0.46 }, [0.5, 1]);
+    const matGreige = std({ color: 0xb7a692, roughness: 0.55 });
+    const matBrass = std({ color: 0xc79a55, roughness: 0.28, metalness: 0.9 });
+    const matBlossom = std({ color: 0xf7f0da, roughness: 0.85, emissive: 0xf7f0da, emissiveIntensity: 0.05 });
+    const matOliveGlass = std({ color: 0x77803f, roughness: 0.12, transparent: true, opacity: 0.62, side: THREE.DoubleSide });
+    const matClearGlass = std({ color: 0xe8efee, roughness: 0.06, transparent: true, opacity: 0.16, depthWrite: false });
+    const matFridgeBack = std({ color: 0x5f686b, roughness: 0.5, emissive: 0xdfeaf0, emissiveIntensity: 0.1 });
+    const matFridgeLed = std({ color: 0xd8dee2, emissive: 0xeaf4ff, emissiveIntensity: 0.55 });
+    const matJuice = std({ color: 0xc98a26, roughness: 0.2, emissive: 0xd08a20, emissiveIntensity: 0.1 });
+    const matJuicePink = std({ color: 0xc0623a, roughness: 0.2, emissive: 0xc05a30, emissiveIntensity: 0.1 });
+    const matJarFill = std({ color: 0xb98450, roughness: 0.8 });
+    const matLedWarm = std({ color: 0xffffff, emissive: 0xffb866, emissiveIntensity: 2.4 });
     const matPaper = std({ color: 0xf5f2ec, roughness: 0.85 });
     const matNotebook = std({ color: 0x47512a, roughness: 0.75 });
     const matSoil = std({ color: 0x35281e, roughness: 1 });
@@ -1115,12 +1234,60 @@
     const matGlassEdge = std({ color: 0x86a89d, transparent: true, opacity: 0.75, roughness: 0.15 });
     const matFrosted = std({ map: texFrosted, transparent: true, opacity: 0.85, roughness: 0.6, side: THREE.DoubleSide, depthWrite: false });
 
+    // What shows through the door in office 4': the neighbouring office, out of focus and tinted green by the glass
+    const texNextOffice = canvasTexture(512, 1280, (ctx, w, h) => {
+      const rnd = seeded(43);
+      const wash = ctx.createLinearGradient(0, 0, 0, h);
+      [[0, '#9ea291'], [0.28, '#9ba493'], [0.55, '#869a8c'], [0.8, '#6d857a'], [0.86, '#62776d'], [0.865, '#525f59'], [1, '#47534e']].forEach(([o, col]) => wash.addColorStop(o, col));
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, w, h);
+      // Painted tiny and enlarged, which softens it in every browser
+      const small = document.createElement('canvas');
+      small.width = 40; small.height = 100;
+      const s = small.getContext('2d');
+      s.fillStyle = 'rgba(255,250,238,0.9)';
+      s.save(); s.translate(19, 11); s.rotate(-0.1); s.fillRect(-13, -0.7, 26, 1.4); s.restore();     // light line
+      s.fillStyle = 'rgba(190,206,192,0.42)'; s.fillRect(0, 24, 14, 60);                                   // pale wall
+      s.fillStyle = 'rgba(52,74,66,0.42)'; s.fillRect(26, 50, 14, 36);                                    // deeper side
+      const lamp = s.createRadialGradient(30, 38, 0, 30, 38, 11);
+      lamp.addColorStop(0, 'rgba(255,222,164,0.85)'); lamp.addColorStop(1, 'rgba(255,222,164,0)');
+      s.fillStyle = lamp; s.fillRect(16, 24, 24, 28);
+      s.strokeStyle = 'rgba(26,48,34,0.62)'; s.lineWidth = 1.3;
+      for (let i = 0; i < 20; i++) {                                                                       // plant
+        const a = -Math.PI / 2 + (rnd() - 0.5) * 2.5, len = 7 + rnd() * 8;
+        s.beginPath(); s.moveTo(33, 64);
+        s.quadraticCurveTo(33 + Math.cos(a) * len * 0.5, 61 + Math.sin(a) * len * 0.75, 33 + Math.cos(a) * len, 64 + Math.sin(a) * len);
+        s.stroke();
+      }
+      s.fillStyle = 'rgba(186,198,188,0.7)'; s.fillRect(29, 64, 8, 9);                                   // its pot
+      s.fillStyle = 'rgba(172,186,174,0.6)'; s.fillRect(2, 69, 24, 1.8); s.fillRect(4, 70, 1.4, 17); s.fillRect(22, 70, 1.4, 17); // a desk
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(small, 0, 0, w, h);
+      for (let i = 0; i < 26; i++) {
+        const x = rnd() * w, bw = 10 + rnd() * 60;
+        const g = ctx.createLinearGradient(x, 0, x + bw, 0), tone = rnd() > 0.5 ? '205,220,206' : '58,82,72';
+        g.addColorStop(0, `rgba(${tone},0)`); g.addColorStop(0.5, `rgba(${tone},0.05)`); g.addColorStop(1, `rgba(${tone},0)`);
+        ctx.fillStyle = g; ctx.fillRect(x, 0, bw, h * 0.865);
+      }
+    }, { repeat: false });
+    const matNextOffice = std({ map: texNextOffice, roughness: 0.9 });
+
     const matContact = new THREE.MeshBasicMaterial({ map: maskContact, color: 0x17110b, transparent: true, opacity: 0.46, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const glow = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending });
     const matGlowLine = glow(maskLine, 0xffe9cc);
     const matGlowRound = glow(maskRound, 0xffe9cc);
     const matPool = glow(maskRound, 0xffd9a6);
     const matLampGlow = glow(maskRound, 0xffc98a);
+    // Accent light that stays warm in every mood: shelf wash, plinth line and the palm's uplight
+    const tintedLight = (map, color, power) => {
+      const m = glow(map, color);
+      m.blending = THREE.NormalBlending; // keeps its warmth on a white wall, where adding light would only clip to white
+      m.color.multiplyScalar(power);
+      return m;
+    };
+    const matWarmWash = tintedLight(softMask((u, v) => Math.pow(1 - ramp(-1, 1, v), 1.7) * (1 - ramp(0.72, 1, Math.abs(u)))), 0xff9748, 2);
+    const matWarmLine = tintedLight(maskLine, 0xff9748, 1.9);
+    const matWarmSpot = tintedLight(maskRound, 0xff9748, 2);
 
     // ---------- Polished porcelain floor with a live mirror reflection ----------
     const mirror = {
@@ -1503,9 +1670,47 @@
     addWallSegment(10.2, 6.6, 10.2, 7.5, 0.24);
 
     addWallSegment(-10.2, 7.5, -1.1, 7.5, 0.24);
-    addWallSegment(1.1, 7.5, 10.2, 7.5, 0.24);
+    // The entrance wall carries on into office 4', where a glass door leads to the neighbouring office
+    const nextDoor = { x1: 8.92, x2: 10.02, top: 2.6, face: 7.38 };
+    addWallSegment(1.1, 7.5, nextDoor.x1, 7.5, 0.24);
+    addWallSegment(nextDoor.x2, 7.5, 10.2, 7.5, 0.24);
+    addWallSegment(nextDoor.x1, 7.5, nextDoor.x2, 7.5, 0.24, H - nextDoor.top, nextDoor.top);
     addWallSegment(-1.1, 7.5, 1.1, 7.5, 0.24, H - 2.35, 2.35);
     addFramelessGlassWall(-1.1, 7.5, 1.1, 7.5, true, 0.5, 1.8, -1, false, 2.33);
+
+    // Door to the neighbouring office (client's photo, right): slim black frame in the white wall, one sheet of
+    // tinted glass, steel corner fittings and a pair of pull bars. It stays shut, as the next office is not modelled.
+    {
+      const { x1, x2, top, face } = nextDoor;
+      const g = new THREE.Group();
+      g.position.set((x1 + x2) / 2, 0, face);
+      g.rotation.y = Math.PI; // local x runs from the window side to the lobby side, local -z into the next office
+      const w = x2 - x1, bar = 0.045, deep = 0.15;
+      for (const s of [-1, 1]) part(g, box(bar, top, deep), matBlackMetal, s * (w - bar) / 2, top / 2, 0.008 - deep / 2);
+      part(g, box(w, bar, deep), matBlackMetal, 0, top - bar / 2, 0.008 - deep / 2);
+      part(g, box(w, 0.014, 0.25), matBlackMetal, 0, 0.007, 0.008 - 0.125);
+
+      const pane = w - bar * 2 - 0.012, sheet = -0.045, head = top - bar - 0.006;
+      part(g, box(pane, head - 0.022, 0.014), matGlass, 0, (head + 0.022) / 2, sheet, flat);
+      for (const s of [-1, 1]) part(g, box(0.006, head - 0.022, 0.016), matGlassEdge, s * (pane / 2 - 0.003), (head + 0.022) / 2, sheet, flat);
+      const fitting = (x, y, fw, fh) => part(g, box(fw, fh, 0.036, 0.005), matChrome, x, y, sheet);
+      const edge = pane / 2;
+      for (const s of [-1, 1]) fitting(s * (edge - 0.07), head - 0.034, 0.14, 0.06);
+      fitting(edge - 0.07, 0.056, 0.14, 0.06);
+      for (const y of [0.3, head - 0.32]) fitting(-edge + 0.024, y, 0.075, 0.095); // hinges, on the window side
+      const grip = edge - 0.2;
+      for (const s of [-1, 1]) {
+        part(g, tube(0.0135, 0.0135, 0.72, 14), matChrome, grip, 1.12, sheet + s * 0.055);
+        for (const y of [0.86, 1.38]) part(g, tube(0.009, 0.009, 0.055, 10), matChrome, grip, y, sheet + s * 0.0275, { rx: Math.PI / 2 });
+      }
+      // Only faces into office 4', so the model view still looks straight through the glass
+      part(g, new THREE.PlaneGeometry(w, top), matNextOffice, 0, top / 2, -0.128, flat);
+      // Light switch beside the door
+      part(g, box(0.085, 0.085, 0.009, 0.003), matCeramic, w / 2 + 0.16, 1.12, 0.0045, flat);
+      part(g, box(0.05, 0.056, 0.004, 0.0015), matCeramic, w / 2 + 0.16, 1.12, 0.0105, flat);
+      archGroup.add(g);
+      addBarrier(x1, 7.5, x2, 7.5, 0.12, true);
+    }
 
     // Solid corners where the outer walls meet
     for (const s of [-1, 1]) {
@@ -1573,11 +1778,15 @@
       part(archGroup, new THREE.PlaneGeometry(0.775, 0.436), mat, bx, 1.62, 2.6835, flat);
     }
 
-    // Oak slats either side of the entrance, on the inside of the solid front wall
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 40; i++) part(archGroup, box(0.036, 2.56, 0.028), matOak, s * (1.5 + i * 0.07), 1.38, 7.362, { cast: false });
-      part(archGroup, box(2.82, 2.58, 0.01), matFelt, s * 2.865, 1.38, 7.376, { cast: false });
-    }
+    // Walnut slats beside the lounge, on the inside of the solid front wall (same timber as the coffee corner)
+    for (let i = 0; i < 40; i++) part(archGroup, box(0.036, 2.56, 0.028), matWalnut, 1.5 + i * 0.07, 1.38, 7.362, { cast: false });
+    part(archGroup, box(2.82, 2.58, 0.01), matFelt, 2.865, 1.38, 7.376, { cast: false });
+
+    // Floor uplight in the corner behind the lounge palm
+    part(archGroup, tube(0.045, 0.05, 0.07, 20), matBlackMetal, 5.2, 0.035, 7.2);
+    part(archGroup, new THREE.CircleGeometry(0.036, 20), matLedWarm, 5.2, 0.0712, 7.2, { rx: -Math.PI / 2, ...flat });
+    part(archGroup, new THREE.PlaneGeometry(1.5, 2.9), matWarmSpot, 5.1, 0.5, 7.3745, { ry: Math.PI, ...flat });
+    part(archGroup, new THREE.PlaneGeometry(1.5, 1.3), matWarmSpot, 5.1, 0.004, 7.0, { rx: -Math.PI / 2, ...flat });
 
     // Framed prints on the solid walls
     const artworks = [
@@ -1594,10 +1803,10 @@
       part(g, new THREE.PlaneGeometry(w * 0.78, h * 0.78), artworks[which], 0, 0, 0.0305, { cast: false });
       archGroup.add(g);
     }
-    addArt(-5.5, 7.38, Math.PI, 0);
-    addArt(5.5, 7.38, Math.PI, 1);
+    addArt(-2.3, 7.38, Math.PI, 0);
+    addArt(6.02, 7.38, Math.PI, 1);
     addArt(-8.45, 7.38, Math.PI, 2);
-    addArt(8.45, 7.38, Math.PI, 0);
+    addArt(7.7, 7.38, Math.PI, 0);
     addArt(-7.6, 4.34, Math.PI, 1);
     addArt(7.6, 4.34, Math.PI, 2);
     addArt(-7.6, 1.29, Math.PI, 0);
@@ -2313,6 +2522,383 @@
       return contacts(g, [0, 0, 3.9, 3.1]);
     }
 
+    // ---------- Lobby lounge & coffee corner, matched to the client's reference photo ----------
+    // A soft upholstered block: rounded edges with the faces gently swollen, like a filled cushion
+    function cushion(w, h, d, r, bulge = 0) {
+      const geo = new THREE.BoxGeometry(2, 2, 2, 12, 8, 12);
+      const p = geo.attributes.position, n = geo.attributes.normal;
+      const half = [w / 2, h / 2, d / 2];
+      const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        const t = [p.getX(i), p.getY(i), p.getZ(i)].map((k) => Math.sin((k * Math.PI) / 2));
+        const core = t.map((k, a) => THREE.MathUtils.clamp(k * half[a], r - half[a], half[a] - r));
+        v.set(...t.map((k, a) => k * half[a] - core[a]));
+        const face = [n.getX(i), n.getY(i), n.getZ(i)];
+        if (v.lengthSq() < 1e-12) v.set(...face);
+        v.normalize();
+        const at = core.map((k, a) => k + v.getComponent(a) * r);
+        const axis = face.findIndex((k) => Math.abs(k) > 0.5);
+        const others = [0, 1, 2].filter((a) => a !== axis);
+        const swell = bulge * others.reduce((m, a) => m * (1 - t[a] * t[a]), 1);
+        at[axis] += face[axis] * swell;
+        for (const a of others) {
+          const b = others.find((k) => k !== a);
+          v.setComponent(a, v.getComponent(a) + (2 * t[a] * bulge * (1 - t[b] * t[b])) / half[a]);
+        }
+        v.normalize();
+        p.setXYZ(i, ...at);
+        n.setXYZ(i, v.x, v.y, v.z);
+      }
+      return geo;
+    }
+
+    // Square scatter cushion with pulled-in sides and pointed corners
+    function scatterCushion(size, thick) {
+      const geo = new THREE.BoxGeometry(2, 2, 2, 14, 14, 1);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i), v = p.getY(i), s = p.getZ(i);
+        const fill = Math.pow(Math.max(0, (1 - u * u) * (1 - v * v)), 0.42);
+        p.setXYZ(i, (u * size * (1 - 0.07 * (1 - v * v))) / 2, (v * size * (1 - 0.07 * (1 - u * u))) / 2, (s * thick * (0.06 + 0.94 * fill)) / 2);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Cognac leather sofa: box arms, three seats, four loose back cushions, slim dark legs
+    function buildLeatherSofa() {
+      const g = new THREE.Group();
+      const w = 2.5, d = 0.94, arm = 0.2, inner = w - arm * 2;
+      for (const s of [-1, 1]) {
+        part(g, cushion(arm, 0.49, d, 0.035, 0.006), matCognac, s * (w / 2 - arm / 2), 0.375, 0);
+        for (const z of [-0.38, 0.38]) part(g, tube(0.021, 0.013, 0.135, 12), matWalnut, s * (w / 2 - 0.11), 0.067, z, { rx: z > 0 ? -0.08 : 0.08 });
+      }
+      part(g, cushion(inner + 0.02, 0.18, d - 0.06, 0.02), matCognac, 0, 0.22, 0);
+      part(g, cushion(inner + 0.02, 0.5, 0.17, 0.045, 0.004), matCognac, 0, 0.52, -0.375);
+      for (let i = 0; i < 3; i++) {
+        const sw = inner / 3;
+        part(g, cushion(sw - 0.006, 0.17, 0.74, 0.04, 0.016), matCognac, (i - 1) * sw, 0.382, 0.088);
+      }
+      for (let i = 0; i < 4; i++) {
+        const bw = inner / 4;
+        part(g, cushion(bw - 0.006, 0.41, 0.19, 0.06, 0.026), matCognac, (i - 1.5) * bw, 0.645, -0.2, { rx: -0.17 });
+      }
+      for (const [x, z, mat, ry, rz] of [
+        [-0.87, -0.06, matPillowTaupe, 0.22, 0.05], [-0.6, 0.02, matPillowCream, 0.1, -0.08],
+        [0.6, 0.0, matPillowCream, -0.12, 0.06], [0.88, -0.06, matPillowTaupe, -0.24, -0.05]
+      ]) {
+        const c = part(g, scatterCushion(0.43, 0.17), mat, x, 0.655, z);
+        c.rotation.order = 'YXZ';
+        c.rotation.set(-0.3, ry, rz);
+      }
+      return contacts(g, [0, 0, w + 0.34, d + 0.34]);
+    }
+
+    // Barrel pouf with a stitched lid and a buttoned centre
+    function buildButtonPouf(mat) {
+      const g = new THREE.Group();
+      const profile = [[0, 0.02], [0.3, 0.02], [0.325, 0.032], [0.345, 0.08], [0.362, 0.17], [0.366, 0.25], [0.36, 0.33], [0.35, 0.376]];
+      for (let i = 1; i <= 7; i++) {
+        const a = (i / 7) * (Math.PI / 2);
+        profile.push([0.29 + Math.cos(a) * 0.058, 0.382 + Math.sin(a) * 0.05]);
+      }
+      profile.push([0.2, 0.441], [0.1, 0.442], [0.045, 0.436], [0.02, 0.424], [0, 0.421]);
+      part(g, lathe(profile, 48), mat, 0, 0, 0, { uv: [2.2, 0.9] });
+      part(g, new THREE.TorusGeometry(0.352, 0.0055, 8, 56), mat, 0, 0.378, 0, { rx: Math.PI / 2, uv: [2.2, 0.1] });
+      part(g, new THREE.SphereGeometry(0.014, 12, 8), mat, 0, 0.426, 0);
+      part(g, tube(0.3, 0.3, 0.02, 32), matBlackPlastic, 0, 0.01, 0);
+      return contacts(g, [0, 0, 1, 1]);
+    }
+
+    // Ruffled cream flower head
+    function blossom(r, seed) {
+      const geo = new THREE.IcosahedronGeometry(r, 3);
+      const p = geo.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).normalize();
+        const k = Math.sin(v.x * 9 + seed) * Math.sin(v.y * 8 + seed * 2) * Math.sin(v.z * 9 + seed * 3);
+        const q = Math.sin(v.x * 17 + seed * 5) * Math.sin(v.z * 16 + v.y * 11);
+        v.multiplyScalar(r * (1 + 0.24 * k + 0.1 * q));
+        p.setXYZ(i, v.x, v.y * 0.86, v.z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Round marble table on a slim black ring base, with the vase, books and candle from the photo
+    function buildMarbleTable() {
+      const g = new THREE.Group();
+      part(g, lathe([[0, 0.4], [0.468, 0.4], [0.478, 0.406], [0.48, 0.416], [0.476, 0.425], [0.468, 0.428], [0, 0.428]], 64), matMarble, 0, 0, 0);
+      part(g, new THREE.CylinderGeometry(0.455, 0.455, 0.022, 56, 1, true), matBlackMetal, 0, 0.388, 0);
+      for (const y of [0.388, 0.022]) part(g, new THREE.TorusGeometry(0.44, 0.0105, 8, 64), matBlackMetal, 0, y, 0, { rx: Math.PI / 2 });
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.5;
+        part(g, box(0.02, 0.37, 0.02, 0.003), matBlackMetal, Math.cos(a) * 0.44, 0.205, Math.sin(a) * 0.44, { ry: -a });
+      }
+
+      // Ribbed olive glass vase
+      const vase = lathe([[0, 0.002], [0.04, 0.002], [0.056, 0.02], [0.068, 0.07], [0.066, 0.115], [0.052, 0.155], [0.048, 0.172]], 64);
+      const vp = vase.attributes.position;
+      for (let i = 0; i < vp.count; i++) {
+        const k = 1 + 0.035 * Math.cos(Math.atan2(vp.getZ(i), vp.getX(i)) * 16);
+        vp.setXYZ(i, vp.getX(i) * k, vp.getY(i), vp.getZ(i) * k);
+      }
+      vase.computeVertexNormals();
+      const vx = -0.04, vz = -0.08, vy = 0.428;
+      part(g, vase, matOliveGlass, vx, vy, vz, { receive: false });
+      part(g, tube(0.052, 0.042, 0.075, 20), matOliveGlass, vx, vy + 0.045, vz, flat);
+      const rnd = seeded(211);
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.4, lean = 0.02 + rnd() * 0.02;
+        part(g, tint(tube(0.003, 0.003, 0.22, 5), () => leafTones[1]), matLeaf, vx + Math.cos(a) * lean * 0.5, vy + 0.12, vz + Math.sin(a) * lean * 0.5, { rx: Math.sin(a) * 0.16, rz: -Math.cos(a) * 0.16 });
+      }
+      for (let i = 0; i < 13; i++) {
+        const k = i / 13, a = i * 2.39996, ring = Math.sqrt(k) * 0.135;
+        part(g, blossom(0.044 + rnd() * 0.012, i * 1.7 + 1), matBlossom, vx + Math.cos(a) * ring, vy + 0.325 - ring * ring * 5.2, vz + Math.sin(a) * ring);
+      }
+      for (let i = 0; i < 16; i++) {
+        const a = i * 2.39996 + 0.4;
+        const l = part(g, leafBlade(0.14 + rnd() * 0.05, 0.05, 0.75, leafTones[i % 5], rnd), matLeaf, vx + Math.cos(a) * 0.045, vy + 0.19, vz + Math.sin(a) * 0.045);
+        l.rotation.order = 'YXZ';
+        l.rotation.set(-0.45 + rnd() * 0.4, Math.PI / 2 - a, 0);
+      }
+
+      // Coffee-table books and a small glass candle with a gold lid
+      for (const [i, mat] of [matPaper, matPillowTaupe, matPaper].entries()) part(g, box(0.25 - i * 0.012, 0.02, 0.18 - i * 0.008, 0.003), mat, 0.23, 0.439 + i * 0.021, 0.05, { ry: -0.22 + i * 0.1 });
+      part(g, tube(0.034, 0.032, 0.055, 24), matClearGlass, 0.24, 0.52, 0.045, flat);
+      part(g, tube(0.029, 0.029, 0.026, 20), matBrass, 0.24, 0.507, 0.045);
+      return contacts(g, [0, 0, 1.2, 1.2]);
+    }
+
+    function buildLoungeRug() {
+      const g = new THREE.Group();
+      part(g, box(2.8, 0.01, 3.1, 0.002), matRugEdge, 0, 0.0055, 0, { cast: false });
+      part(g, box(2.77, 0.008, 3.07, 0.002), matRugCream, 0, 0.011, 0, { cast: false });
+      return contacts(g, [0, 0, 3.15, 3.45]);
+    }
+
+    // Areca palm: arching fronds with paired leaflets, in a tall ribbed planter. Local -z faces the wall.
+    function palmFrond(curve, seed, color) {
+      const rnd = seeded(seed);
+      const pos = [], col = [], idx = [];
+      const up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), T = new THREE.Vector3(), S = new THREE.Vector3(), N = new THREE.Vector3(), dir = new THREE.Vector3(), q = new THREE.Vector3(), wide = new THREE.Vector3();
+      const pairs = 19;
+      for (let i = 0; i < pairs; i++) {
+        const k = i / (pairs - 1), t = 0.4 + 0.6 * k;
+        curve.getPoint(t, P);
+        curve.getTangent(t, T);
+        S.crossVectors(T, up).normalize();
+        N.crossVectors(S, T).normalize();
+        const len = (0.1 + 0.25 * Math.pow(Math.sin(Math.PI * (0.16 + k * 0.76)), 0.9)) * (0.9 + rnd() * 0.2);
+        for (const s of [-1, 1]) {
+          const open = 0.95 - k * 0.62 + (rnd() - 0.5) * 0.16;
+          dir.copy(T).multiplyScalar(Math.cos(open)).addScaledVector(S, s * Math.sin(open)).addScaledVector(N, 0.3 - rnd() * 0.12).normalize();
+          wide.crossVectors(dir, N).normalize();
+          const w = 0.0125 * (0.85 + rnd() * 0.3), base = pos.length / 3;
+          const shade = color.clone().multiplyScalar(0.82 + rnd() * 0.36);
+          for (const [f, fw] of [[0, 0.35], [0.3, 1], [0.68, 0.8], [1, 0.05]]) {
+            q.copy(P).addScaledVector(dir, len * f);
+            q.y -= len * f * f * (0.28 + k * 0.12);
+            for (const e of [-1, 1]) {
+              pos.push(q.x + wide.x * e * w * fw, q.y + wide.y * e * w * fw, q.z + wide.z * e * w * fw);
+              const tip = 0.9 + f * 0.35;
+              col.push(shade.r * tip, shade.g * tip, shade.b * tip);
+            }
+          }
+          for (let j = 0; j < 3; j++) { const b = base + j * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      return geo;
+    }
+    function buildPalm() {
+      const g = new THREE.Group();
+      const h = 0.64;
+      const pot = lathe([[0, 0], [0.145, 0], [0.152, 0.012], [0.178, 0.16], [0.199, 0.34], [0.207, 0.5], [0.205, h - 0.01], [0.2, h], [0.186, h], [0.183, h - 0.05]], 160);
+      const pp = pot.attributes.position;
+      for (let i = 0; i < pp.count; i++) {
+        const y = pp.getY(i), x = pp.getX(i), z = pp.getZ(i);
+        if (y < 0.011 || y > h - 0.012 || Math.hypot(x, z) < 0.14) continue;
+        const k = 1 + 0.014 * Math.cos(Math.atan2(z, x) * 40);
+        pp.setXYZ(i, x * k, y, z * k);
+      }
+      pot.computeVertexNormals();
+      part(g, pot, matPlanter);
+      part(g, tint(tube(0.186, 0.186, 0.012, 24), () => soilTone), matLeaf, 0, h - 0.05, 0, { cast: false });
+
+      const rnd = seeded(77);
+      const greens = [0x45642c, 0x547533, 0x3b5826, 0x62813d].map((c) => new THREE.Color(c));
+      const count = 21;
+      for (let i = 0; i < count; i++) {
+        const a = i * 2.39996 + rnd() * 0.35, k = i / (count - 1);
+        // Inner fronds stand tall, outer ones arch out; the wall side stays upright
+        const wallSide = Math.sin(a) < 0 ? 1 + 0.45 * Math.sin(a) : 1;
+        const reach = (0.1 + 0.5 * Math.pow(k, 0.8)) * wallSide * (0.92 + rnd() * 0.16);
+        const top = 1.86 - 0.62 * k + rnd() * 0.1;
+        const cx = Math.cos(a), cz = Math.sin(a);
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(cx * 0.07, h - 0.05, cz * 0.07),
+          new THREE.Vector3(cx * (0.07 + reach * 0.16), h + (top - h) * 0.42, cz * (0.07 + reach * 0.16)),
+          new THREE.Vector3(cx * (0.07 + reach * 0.5), h + (top - h) * 0.84, cz * (0.07 + reach * 0.5)),
+          new THREE.Vector3(cx * (0.07 + reach), top - 0.05 * k, cz * (0.07 + reach))
+        ]);
+        const tone = greens[i % 4];
+        part(g, tint(new THREE.TubeGeometry(curve, 10, 0.0058, 5), () => tone.clone().lerp(new THREE.Color(0x8a9a4c), 0.35)), matLeaf);
+        part(g, palmFrond(curve, i * 31 + 5, tone), matLeaf);
+      }
+      return contacts(g, [0, 0, 0.66, 0.66]);
+    }
+
+    // Coffee corner: walnut counter with greige doors and a drinks fridge, slatted panel and lit shelf.
+    // The wall is at local z = -0.3 and the person making coffee stands on the +z side.
+    function buildCoffeeCorner() {
+      const g = new THREE.Group();
+      const W = 2.4, D = 0.6, TOP = 0.92, WALL = -0.3;
+
+      // Walnut frame, floating on a recessed plinth with a warm LED line
+      part(g, box(W, 0.045, D, 0.004), matWalnut, 0, TOP - 0.0225, 0);
+      for (const s of [-1, 1]) part(g, box(0.045, TOP - 0.045, D, 0.003), matWalnut, s * (W / 2 - 0.0225), (TOP - 0.045) / 2, 0);
+      part(g, box(W - 0.09, 0.05, D - 0.03, 0.003), matWalnut, 0, 0.087, 0);
+      part(g, box(W - 0.09, 0.062, D - 0.12), matBlackPlastic, 0, 0.031, -0.03);
+      part(g, box(W - 0.2, 0.01, 0.014), matLedWarm, 0, 0.057, 0.23, flat);
+      part(g, new THREE.PlaneGeometry(W + 0.1, 0.75), matWarmLine, 0, 0.0045, 0.28, { rx: -Math.PI / 2, ...flat });
+
+      // Three flat greige doors with shadow gaps
+      const doorsW = 1.755, x0 = -W / 2 + 0.045;
+      part(g, box(doorsW, 0.765, D - 0.05), matBlackPlastic, x0 + doorsW / 2, 0.4935, -0.02);
+      for (let i = 0; i < 3; i++) part(g, box(doorsW / 3 - 0.006, 0.745, 0.02, 0.003), matGreige, x0 + (doorsW / 3) * (i + 0.5), 0.491, D / 2 - 0.016);
+
+      // Glass-fronted drinks fridge
+      const fx = W / 2 - 0.045 - 0.2775, fw = 0.545, front = D / 2 - 0.016;
+      const y1 = 0.113, y2 = 0.874;
+      for (const s of [-1, 1]) part(g, box(0.052, y2 - y1, 0.03, 0.003), matBlackPlastic, fx + s * (fw / 2 - 0.026), (y1 + y2) / 2, front);
+      part(g, box(fw, 0.085, 0.03, 0.003), matBlackPlastic, fx, y2 - 0.0425, front);
+      part(g, box(fw, 0.062, 0.03, 0.003), matBlackPlastic, fx, y1 + 0.031, front);
+      part(g, new THREE.CircleGeometry(0.006, 12), matLedWarm, fx, y2 - 0.042, front + 0.0156, flat);
+      const iw = fw - 0.1, iy1 = y1 + 0.06, iy2 = y2 - 0.083, back = -0.1;
+      part(g, new THREE.PlaneGeometry(iw + 0.02, iy2 - iy1 + 0.02), matFridgeBack, fx, (iy1 + iy2) / 2, back, flat);
+      for (const s of [-1, 1]) part(g, new THREE.PlaneGeometry(front - back, iy2 - iy1), matFridgeBack, fx + s * (iw / 2 + 0.004), (iy1 + iy2) / 2, (front + back) / 2, { ry: (-s * Math.PI) / 2, ...flat });
+      part(g, box(0.012, iy2 - iy1 - 0.02, 0.012), matFridgeLed, fx - iw / 2 + 0.012, (iy1 + iy2) / 2, front - 0.025, flat);
+      const rowGap = (iy2 - iy1) / 3;
+      const bottle = lathe([[0, 0], [0.033, 0], [0.037, 0.006], [0.037, 0.085], [0.031, 0.11], [0.015, 0.132], [0.0135, 0.15]], 14);
+      for (let r = 0; r < 3; r++) {
+        const y = iy1 + rowGap * r;
+        part(g, box(iw, 0.008, front - back - 0.04), matFridgeLed, fx, y + 0.004, (front + back) / 2 - 0.01, flat);
+        for (let row = 0; row < 2; row++) {
+          for (let c = 0; c < 4; c++) {
+            const bx = fx + (c - 1.5) * 0.102, bz = front - 0.085 - row * 0.11;
+            part(g, bottle, r === 2 && c % 2 === 0 ? matJuicePink : matJuice, bx, y + 0.009, bz, flat);
+            part(g, tube(0.0165, 0.0165, 0.018, 12), matCeramic, bx, y + 0.166, bz, flat);
+          }
+        }
+      }
+      part(g, new THREE.PlaneGeometry(iw + 0.01, iy2 - iy1 + 0.01), matClearGlass, fx, (iy1 + iy2) / 2, front + 0.006, flat);
+
+      // Walnut slats, running the full height behind the fridge end
+      const s1 = 0.4, s2 = W / 2 + 0.06, pitch = 0.062, n = Math.floor((s2 - s1) / pitch);
+      part(g, box(s2 - s1, 2.799, 0.012), matFelt, (s1 + s2) / 2, 1.4005, WALL + 0.007);
+      for (let i = 0; i <= n; i++) part(g, box(0.037, 2.799, 0.03, 0.002), matWalnut, s1 + 0.02 + i * ((s2 - s1 - 0.04) / n), 1.4005, WALL + 0.028);
+
+      // Floating shelf with a warm strip washing the wall below
+      const shelfX = 0.16, shelfW = 1.86, shelfY = 1.56;
+      part(g, box(shelfW, 0.045, 0.235, 0.004), matWalnut, shelfX, shelfY, WALL + 0.1625);
+      part(g, box(shelfW - 0.08, 0.008, 0.014), matLedWarm, shelfX, shelfY - 0.026, WALL + 0.066, flat);
+      const washL = shelfX - shelfW / 2, washR = shelfX + shelfW / 2;
+      for (const [a, b, z] of [[washL, s1 + 0.5, WALL + 0.004], [s1, washR + 0.06, WALL + 0.0455]]) { // the first one runs on behind the slats
+        part(g, new THREE.PlaneGeometry(b - a, 0.62), matWarmWash, (a + b) / 2, shelfY - 0.022 - 0.31, z, flat);
+      }
+
+      // On the shelf: trailing pothos, white canisters and two glass jars
+      const rnd = seeded(303);
+      const shelfTop = shelfY + 0.0225, sz = WALL + 0.16;
+      const px = -0.46;
+      part(g, lathe([[0, 0], [0.062, 0], [0.068, 0.008], [0.094, 0.13], [0.09, 0.134], [0.084, 0.12], [0, 0.118]], 28), matCeramic, px, shelfTop, sz);
+      const pothos = [0x4c7a34, 0x3f6a2c, 0x64913f, 0x8fae5a].map((c) => new THREE.Color(c));
+      const addLeaf = (x, y, z, yaw, pitchUp, size, c) => {
+        const l = part(g, leafBlade(size, size * 0.82, 0.5, pothos[c % 4], rnd), matLeaf, x, y, z);
+        l.rotation.order = 'YXZ';
+        l.rotation.set(pitchUp, yaw, (rnd() - 0.5) * 0.5);
+      };
+      for (let i = 0; i < 46; i++) {
+        const a = i * 2.39996, k = Math.sqrt((i + 0.5) / 46), up = 1 - k;
+        addLeaf(px + Math.cos(a) * 0.1 * k, shelfTop + 0.125 + up * 0.1 + rnd() * 0.02, sz + Math.max(-0.1, Math.sin(a) * 0.09 * k), Math.PI / 2 - a, -0.7 * up - 0.12 + rnd() * 0.22, 0.07 + rnd() * 0.03, i);
+      }
+      for (const [vx, drop, sway] of [[-0.085, 0.5, -0.05], [-0.03, 0.62, 0.04], [0.06, 0.3, 0.07]]) {
+        const vine = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(px + vx * 0.5, shelfTop + 0.13, sz + 0.06), new THREE.Vector3(px + vx, shelfTop + 0.11, sz + 0.135),
+          new THREE.Vector3(px + vx + sway * 0.4, shelfTop - drop * 0.45, sz + 0.14), new THREE.Vector3(px + vx + sway, shelfTop - drop, sz + 0.12)
+        ]);
+        part(g, tint(new THREE.TubeGeometry(vine, 14, 0.0022, 4), () => pothos[1]), matLeaf);
+        const leaves = Math.round(drop * 22);
+        for (let i = 2; i < leaves; i++) {
+          const at = vine.getPoint(i / leaves);
+          addLeaf(at.x, at.y, at.z, (i % 2 ? 0.9 : -0.9) + (rnd() - 0.5) * 0.5, 0.75 + rnd() * 0.35, 0.062 * (1.1 - (i / leaves) * 0.4), i + 1);
+        }
+      }
+      for (const [x, r, h] of [[-0.03, 0.03, 0.12], [0.035, 0.034, 0.21], [0.12, 0.031, 0.17]]) {
+        part(g, lathe([[0, 0], [r, 0], [r, h * 0.86], [r * 0.94, h * 0.88], [r * 0.94, h * 0.96], [r * 0.5, h], [0, h]], 24), matCeramic, x, shelfTop, sz + (x < 0 ? 0.03 : 0));
+      }
+      for (const x of [0.44, 0.74]) {
+        part(g, tube(0.062, 0.062, 0.15, 28), matClearGlass, x, shelfTop + 0.076, sz, flat);
+        part(g, tube(0.057, 0.057, 0.072, 24), matJarFill, x, shelfTop + 0.038, sz);
+        part(g, tube(0.05, 0.05, 0.018, 24), matWalnut, x, shelfTop + 0.16, sz);
+        part(g, new THREE.SphereGeometry(0.013, 12, 8), matBrass, x, shelfTop + 0.18, sz);
+      }
+
+      // Bean-to-cup machine
+      const m = new THREE.Group();
+      m.position.set(-0.88, TOP, -0.04);
+      m.scale.setScalar(1.08);
+      part(m, box(0.3, 0.36, 0.25, 0.012, 2), matBlackPlastic, 0, 0.18, -0.085);
+      part(m, box(0.3, 0.13, 0.15, 0.012, 2), matBlackPlastic, 0, 0.295, 0.1);
+      part(m, box(0.3, 0.032, 0.2, 0.006), matBlackPlastic, 0, 0.016, 0.1);
+      part(m, box(0.25, 0.004, 0.15), matChrome, 0, 0.0335, 0.105);
+      part(m, box(0.3, 0.006, 0.4, 0.002), matChrome, 0, 0.363, -0.01);
+      part(m, box(0.045, 0.1, 0.006, 0.002), matChrome, 0.1, 0.297, 0.176);
+      part(m, new THREE.PlaneGeometry(0.085, 0.042), matFridgeLed, -0.04, 0.315, 0.1765, flat);
+      part(m, box(0.07, 0.05, 0.05, 0.008), matChrome, -0.02, 0.215, 0.115);
+      for (const s of [-1, 1]) part(m, tube(0.007, 0.006, 0.035, 10), matChrome, -0.02 + s * 0.018, 0.178, 0.12);
+      part(m, lathe([[0, 0], [0.024, 0], [0.034, 0.05], [0.031, 0.05], [0.022, 0.006], [0, 0.006]], 20), matCeramic, -0.02, 0.036, 0.12);
+      g.add(m);
+
+      // Stacked cups
+      const cup = lathe([[0, 0], [0.032, 0], [0.048, 0.022], [0.053, 0.076], [0.049, 0.076], [0.044, 0.022], [0, 0.01]], 24);
+      for (const [x, z, levels] of [[-0.4, -0.02, 2], [-0.27, 0.03, 2], [-0.14, -0.02, 2], [-0.53, 0.06, 1]]) {
+        part(g, lathe([[0, 0], [0.04, 0], [0.066, 0.01], [0.064, 0.013], [0.038, 0.005], [0, 0.005]], 26), matCeramic, x, TOP, z);
+        for (let k = 0; k < levels; k++) {
+          part(g, cup, matCeramic, x, TOP + 0.006 + k * 0.071, z);
+          part(g, new THREE.TorusGeometry(0.02, 0.0046, 6, 14), matCeramic, x + 0.059, TOP + 0.047 + k * 0.071, z);
+        }
+      }
+
+      // Two potted grasses and a pitcher
+      for (const [x, z, mat, seed] of [[0.2, -0.06, matCeramic, 5], [0.47, -0.04, matBlackPlastic, 9]]) {
+        part(g, lathe([[0, 0], [0.048, 0], [0.054, 0.008], [0.056, 0.13], [0.05, 0.13], [0.049, 0.115], [0, 0.112]], 26), mat, x, TOP, z);
+        const gr = seeded(seed);
+        for (let i = 0; i < 34; i++) {
+          const a = i * 2.39996, k = Math.sqrt(i / 34);
+          const l = part(g, leafBlade(0.12 + gr() * 0.06, 0.011, 0.35, pothos[(i % 3) + (i % 5 === 0 ? 1 : 0)], gr), matLeaf, x + Math.cos(a) * 0.035 * k, TOP + 0.11, z + Math.sin(a) * 0.035 * k);
+          l.rotation.order = 'YXZ';
+          l.rotation.set(-1.45 + k * 0.75, Math.PI / 2 - a, 0);
+        }
+      }
+      part(g, lathe([[0, 0], [0.052, 0], [0.058, 0.008], [0.055, 0.1], [0.049, 0.165], [0.044, 0.165], [0.044, 0.15], [0, 0.15]], 28), matCeramic, 0.76, TOP, 0.0);
+      part(g, new THREE.TorusGeometry(0.037, 0.0068, 8, 20, Math.PI * 1.1), matCeramic, 0.812, TOP + 0.085, 0, { rz: -Math.PI * 0.55 });
+      part(g, tube(0.009, 0.009, 0.05, 10), matWalnut, 0.76, TOP + 0.18, 0);
+
+      // Socket plates above the machine
+      for (const x of [-1.06, -0.93]) {
+        part(g, box(0.085, 0.085, 0.008, 0.002), matWhitePanel, x, 1.36, WALL + 0.005);
+        part(g, new THREE.TorusGeometry(0.02, 0.0015, 6, 24), matGreige, x, 1.36, WALL + 0.0095, flat);
+      }
+      return contacts(g, [0, 0.02, W + 0.3, D + 0.36]);
+    }
+
     const catalogBuilders = {
       quadDesk:     { label: '4-person desk',        build: () => buildQuadFacingDesk() },
       dualDesk:     { label: '2-person desk',        build: (v) => buildDualFacingPodDesk(0.78, 1.24, v), variants: 2 },
@@ -2327,7 +2913,14 @@
       cabinetPlant: { label: 'Cabinet with plant',   build: (v) => buildCabinetWithPlant(v), variants: 3 },
       chair:        { label: 'Mesh chair',           build: () => buildChairMesh() },
       plant:        { label: 'Floor plant',          build: (v) => buildPlantMesh(v), variants: 3 },
-      rug:          { label: 'Lobby rug',            build: () => buildRug() }
+      rug:          { label: 'Lobby rug',            build: () => buildRug() },
+      leatherSofa:  { label: 'Leather sofa',         build: () => buildLeatherSofa() },
+      marbleTable:  { label: 'Marble table',         build: () => buildMarbleTable() },
+      poufMustard:  { label: 'Mustard pouf',         build: () => buildButtonPouf(matPoufMustard) },
+      poufRust:     { label: 'Rust pouf',            build: () => buildButtonPouf(matPoufRust) },
+      loungeRug:    { label: 'Lounge rug',           build: () => buildLoungeRug() },
+      palm:         { label: 'Palm in planter',      build: () => buildPalm() },
+      coffeeCorner: { label: 'Coffee corner',        build: () => buildCoffeeCorner() }
     };
 
     const variantCounter = {};
@@ -2385,13 +2978,25 @@
       spawnFurniture('plant', 9.75, 3.98, 0);
       spawnFurniture('quadDesk', 8.82, 5.95, 0);
 
-      // Entrance Lobby Lounge (matching entrance photo 3: rug, 4 poufs, round table, column plants)
-      spawnFurniture('rug', 0, 4.75, 0);
-      spawnFurniture('roundTable', 0, 4.75, 0);
-      spawnFurniture('pouf', -0.78, 5.25);
-      spawnFurniture('poufOlive', -0.72, 4.15);
-      spawnFurniture('pouf', 0.76, 4.25);
-      spawnFurniture('poufOlive', 0.78, 5.32);
+      // Entrance seating (rug, 4 poufs, round table), set back behind the pillars so the doorway stays open.
+      // The nearest pouf still leaves about 2 m in front of the F1 to F7 doors.
+      spawnFurniture('rug', 0, 0.4, 0);
+      spawnFurniture('roundTable', 0, 0.4, 0);
+      spawnFurniture('pouf', -0.78, 0.9);
+      spawnFurniture('poufOlive', -0.72, -0.2);
+      spawnFurniture('pouf', 0.76, -0.1);
+      spawnFurniture('poufOlive', 0.78, 0.97);
+
+      // Right of the entrance, in front of office 4': sofa lounge from the client's reference photo
+      spawnFurniture('loungeRug', 3.6, 5.05, 0);
+      spawnFurniture('leatherSofa', 4.88, 5.05, -Math.PI / 2);
+      spawnFurniture('marbleTable', 3.56, 5.05, -Math.PI / 2);
+      spawnFurniture('poufMustard', 2.7, 4.39, 0);
+      spawnFurniture('poufRust', 2.7, 5.71, 0);
+      spawnFurniture('palm', 4.85, 6.84, Math.PI);
+
+      // Left of the entrance, beside office 4: coffee corner from the same photo
+      spawnFurniture('coffeeCorner', -4.75, 7.08, Math.PI);
 
       // Potted plants flanking the two central lobby pillars
       spawnFurniture('plant', -2.1, 3.25, 0);
@@ -2745,6 +3350,10 @@
       matGlowLine.opacity = matGlowRound.opacity = m.glow;
       matPool.opacity = m.pool;
       matLampGlow.opacity = m.evening ? 0.5 : 0.18;
+      matLedWarm.emissiveIntensity = m.evening ? 3.2 : 2.4;
+      matWarmWash.opacity = m.evening ? 0.85 : 0.75;
+      matWarmLine.opacity = m.evening ? 0.8 : 0.6;
+      matWarmSpot.opacity = m.evening ? 0.9 : 0.8;
       matGlobe.emissiveIntensity = m.evening ? 1.9 : 1;
       matScreen.emissiveIntensity = m.screens;
       for (const b of bannerMats) b.emissiveIntensity = m.screens;
@@ -2824,16 +3433,23 @@
       ? 'Drag to orbit, pinch to zoom, tap furniture to edit'
       : 'Drag to orbit, scroll to zoom, select furniture to edit');
 
-    const viewButtons = ['iso', 'entrance', 'rightwing', 'top', 'walk'];
+    const viewButtons = ['iso', 'entrance', 'lounge', 'coffee', 'rightwing', 'top', 'walk'];
     const markView = (key) => viewButtons.forEach((k) => $(`cam-${k}`).classList.toggle('active', k === key));
 
     // Briefly dips the picture so jumps between places feel like a film cut
     const cutEl = $('cut');
     let cutToken = 0;
-    function cutTo(change) {
+    let insideReady = Promise.resolve(); // settles once the graphics programs for the inside views are built
+    function cutTo(change, goingInside = true) {
       const token = ++cutToken;
       cutEl.classList.add('on');
-      setTimeout(() => {
+      setTimeout(async () => {
+        if (goingInside) {
+          const slow = setTimeout(() => cutEl.classList.add('waiting'), 350);
+          await insideReady;
+          clearTimeout(slow);
+          cutEl.classList.remove('waiting');
+        }
         if (token !== cutToken) return;
         change();
         invalidate(1200);
@@ -3081,11 +3697,14 @@
     const vec = (x, y, z) => new THREE.Vector3(x, y, z);
     function getPresets() {
       const mob = isNarrowViewport();
+      const tall = window.innerWidth < window.innerHeight; // step further back when the picture is narrow
       return {
         iso:       { pos: vec(mob ? 22 : 16, mob ? 21 : 18.8, mob ? 22 : 21.6), target: vec(0, -0.7, 1.1) },
         top:       { pos: vec(0, mob ? 33 : 26.5, 0.61), target: vec(0, 0, 0.6) },
         // Inside views orbit a point just ahead, so dragging looks around without leaving the room
         entrance:  { pos: vec(0, 1.62, 6.95), target: vec(0, 1.36, 4.6), inside: true },
+        lounge:    { pos: vec(tall ? -0.5 : 0.2, 1.6, 4.95), target: vec(2.4, 1.16, 5.19), inside: true },
+        coffee:    { pos: tall ? vec(-4.15, 1.55, 3.0) : vec(-3.35, 1.55, 4.3), target: tall ? vec(-4.45, 1.36, 4.95) : vec(-4.2, 1.3, 6.0), inside: true },
         rightwing: { pos: vec(1.5, 1.58, 4.8), target: vec(3.62, 1.53, 3.5), inside: true }
       };
     }
@@ -3120,12 +3739,14 @@
         }
         invalidate();
       };
-      if (p.inside || cameraInside) cutTo(() => arrive(false));
+      if (p.inside || cameraInside) cutTo(() => arrive(false), Boolean(p.inside));
       else arrive(!reducedMotion);
     }
 
     $('cam-iso').addEventListener('click', () => setCameraPreset('iso'));
     $('cam-entrance').addEventListener('click', () => setCameraPreset('entrance'));
+    $('cam-lounge').addEventListener('click', () => setCameraPreset('lounge'));
+    $('cam-coffee').addEventListener('click', () => setCameraPreset('coffee'));
     $('cam-rightwing').addEventListener('click', () => setCameraPreset('rightwing'));
     $('cam-top').addEventListener('click', () => setCameraPreset('top'));
     $('cam-walk').addEventListener('click', () => cutTo(() => enterWalkMode()));
@@ -3158,9 +3779,9 @@
       { no: '4', name: 'Office 4', note: 'four people', ...rect(-10.2, 4.4, -6.6, 7.5), at: [-6.98, 4.8], look: [-9.0, 0.95, 6.3] },
       { no: "2'", name: "Office 2'", note: 'one person', box: [6.6, -2.6, 10.2, 1.35], d: 'M10.2 -2.6H7.95V-1.7H6.6V1.35H10.2Z', label: [8.5, -0.4], at: [7.0, 0.95], look: [9.1, 1.05, -0.55] },
       { no: "3'", name: "Office 3'", note: 'one person', ...rect(6.6, 1.35, 10.2, 4.4), at: [7.0, 4.0], look: [9.1, 1.05, 2.5] },
-      { no: "4'", name: "Office 4'", note: 'four people, frosted front', ...rect(6.6, 4.4, 10.2, 7.5), at: [6.98, 4.8], look: [9.0, 0.95, 6.3] },
+      { no: "4'", name: "Office 4'", note: 'four people, door to next office', ...rect(6.6, 4.4, 10.2, 7.5), at: [6.98, 4.8], look: [9.1, 1.2, 6.6] },
       { no: '', name: 'Corridor', note: 'along the seven front offices', ...rect(-6.4, -2.6, 6.4, 1.6), at: [-5.7, -1.2], look: [3, 1.35, -2.9] },
-      { no: '', name: 'Lobby', note: 'entrance and lounge', ...rect(-6.6, 1.6, 6.6, 7.5), at: [0, 6.6], look: [0, 1.4, 3] }
+      { no: '', name: 'Lobby', note: 'entrance, lounge and coffee corner', ...rect(-6.6, 1.6, 6.6, 7.5), at: [0, 6.6], look: [0, 1.4, 3] }
     ];
     const planLabel = $('plan-label');
     const planCam = $('plan-cam');
@@ -3227,13 +3848,15 @@
     const aerial = (from, to, zoom = 1) => ({ orbit: [from, to], zoom });
     const tourStops = [
       { title: 'The whole floor at a glance', text: 'Glass-fronted offices line three sides of a 20.4 × 15.0 m floor, with the lobby open at the centre.', mood: 'day', ...aerial(0.95, 0.5) },
-      { title: 'Arriving in the lobby', text: 'Poufs gather around a coffee table under a square of cove light. Screens on both pillars face the door.', mood: 'day', from: [0, 1.6, 7.0], to: [0, 1.55, 6.2], look: [0, 1.3, 3.2] },
+      { title: 'Arriving in the lobby', text: 'The doorway opens onto a clear floor under a square of cove light, with seating set back behind the two pillars.', mood: 'day', from: [0, 1.6, 7.0], to: [0, 1.55, 6.2], look: [0, 1.3, 3.2] },
+      { title: 'The lounge', text: 'To the right of the door, a cognac leather sofa, marble table and two poufs give visitors a place to wait.', mood: 'day', from: [0.0, 1.62, 4.8], to: [0.65, 1.55, 4.95], look: [4.1, 0.82, 5.3] },
+      { title: 'Coffee corner', text: 'To the left, a walnut counter with a coffee machine, a drinks fridge and a lit shelf.', mood: 'day', from: [-3.0, 1.6, 3.2], to: [-3.5, 1.55, 3.7], look: [-4.6, 1.12, 7.1] },
       { title: 'Seven front offices', text: 'Each one seats two people face to face, with a cabinet for storage. Glass on both sides lets daylight reach the corridor.', mood: 'day', from: [-5.9, 1.55, -0.9], to: [-4.1, 1.55, -0.9], look: [3.2, 1.3, -3.4] },
       { title: 'Inside a front office', text: 'Oak tops, mesh chairs and a low felt screen between the two desks. The window runs the full width of the room.', mood: 'day', from: [0.45, 1.6, -2.85], to: [0.28, 1.52, -3.05], look: [-0.12, 0.92, -4.7] },
       { title: "Corner suite 1'", text: 'A private desk with windows on two sides, and a sofa for informal conversations.', mood: 'day', from: [6.85, 1.6, -3.1], to: [7.0, 1.55, -3.75], look: [9.1, 0.95, -5.4] },
       { title: 'Space for a team of four', text: 'Offices 4 and 4\' hold a shared bench with a screen down the middle and a pendant light along its length.', mood: 'day', from: [-6.95, 1.6, 4.85], to: [-7.15, 1.55, 5.0], look: [-9.2, 0.95, 6.4] },
       { title: 'After hours', text: 'Evening light drops to a warm glow. The linear LEDs trace the corridors and lead back to the lobby.', mood: 'eve', from: [1.5, 1.58, 6.6], to: [0.7, 1.55, 6.3], look: [-0.5, 1.35, 2.2] },
-      { title: 'The right wing at night', text: "Globe lamps mark the desks behind the glass, while frosted bands give office 4' more privacy.", mood: 'eve', from: [2.9, 1.58, 4.2], to: [3.7, 1.55, 3.6], look: [8.6, 1.2, 1.6] },
+      { title: 'The right wing at night', text: "Globe lamps mark the desks behind the glass, while frosted bands give office 4' more privacy.", mood: 'eve', from: [2.9, 1.58, 3.3], to: [3.6, 1.55, 2.9], look: [8.6, 1.2, 1.3] },
       { title: 'Now explore it yourself', text: 'Step into any room from the plan, walk around freely, change the light or rearrange the furniture.', mood: 'eve', ...aerial(0.5, 0.95) }
     ];
     const STOP_SECONDS = 9;
@@ -3278,7 +3901,7 @@
         setFov(s.orbit ? orbitFov() : insideFov());
         if (currentMood !== s.mood) applyMood(s.mood);
         placeTourCamera();
-      });
+      }, !s.orbit);
     }
 
     const lookTarget = new THREE.Vector3();
@@ -3355,7 +3978,7 @@
         controls.update();
         markView('iso');
         orbitHint();
-      });
+      }, false);
     }
 
     $('btn-tour').addEventListener('click', startTour);
@@ -3525,6 +4148,17 @@
       }
       controls.update();
     }
+    // Graphics programs are built together and off the main thread, not one by one on first use: otherwise
+    // a first visit freezes for seconds on opening and again on stepping inside. Opening view first.
+    const build = (without, target = null) => {
+      scene.remove(...without);
+      renderer.setRenderTarget(target);
+      const done = renderer.compileAsync(scene, camera).catch(() => {});
+      renderer.setRenderTarget(null);
+      scene.add(...without);
+      return Promise.race([done, new Promise((r) => setTimeout(r, 15000))]);
+    };
+    await build([decorGroup, ceilingGroup]);
     drawFrame();
     await breathe();
     const loader = $('loader');
@@ -3535,6 +4169,12 @@
     clock.getDelta();
     invalidate(3000);
     animate();
+    // Then, while the model is already on screen, everything the inside views need
+    insideReady = (async () => {
+      await breathe();
+      await build([decorGroup]);
+      await build([decorGroup, floorMesh, contactMesh], mirror.target); // the floor's reflection uses its own versions
+    })();
     if (location.hash === '#tour') startTour();
     window.addEventListener('hashchange', () => { if (location.hash === '#tour') startTour(); });
   </script>
