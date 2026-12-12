@@ -84,7 +84,7 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
     .mobile-action-bar.show {
-      display: none; /* Enabled via media query on mobile */
+      display: none;
     }
     .mob-action-label {
       font-size: 11.5px;
@@ -125,7 +125,7 @@
     }
     .panel-right {
       right: 16px;
-      width: 276px;
+      width: 278px;
       max-height: calc(100dvh - 32px);
       overflow-y: auto;
       touch-action: pan-y;
@@ -365,7 +365,6 @@
         opacity: 1;
         pointer-events: auto;
       }
-      /* Compact 2-column camera grid on mobile so user doesn't need to scroll */
       #camera-btn-group {
         grid-template-columns: 1fr 1fr;
       }
@@ -388,7 +387,7 @@
         height: 42px;
       }
       #btn-pointer-lock {
-        display: none; /* Pointer lock isn't supported on mobile browsers */
+        display: none;
       }
       .hint {
         font-size: 10.5px;
@@ -415,7 +414,7 @@
     <button class="mob-pill" id="mob-btn-furn">Furniture</button>
   </div>
 
-  <!-- MOBILE QUICK ACTION BAR (Appears only when placing or selecting furniture on phone) -->
+  <!-- MOBILE QUICK ACTION BAR -->
   <div class="mobile-action-bar" id="mobile-action-bar">
     <div class="mob-action-label" id="mob-action-label">Tap floor to place</div>
     <div class="mob-action-btns">
@@ -492,6 +491,7 @@
     <div class="section">
       <div class="section-label">Add Furniture (Tap to Place)</div>
       <div class="btn-grid-2" id="catalog-buttons">
+        <button data-type="quadDesk">4-Person Desk</button>
         <button data-type="dualDesk">2-Person Pod Desk</button>
         <button data-type="singleDesk">Single Desk</button>
         <button data-type="confTable">6-Seat Meeting</button>
@@ -499,7 +499,7 @@
         <button data-type="coffeeTable">Coffee Table</button>
         <button data-type="cabinetPlant">Cabinet + Plant</button>
         <button data-type="chair">Task Chair</button>
-        <button data-type="plant">Floor Plant</button>
+        <button data-type="plant" style="grid-column: span 2;">Floor Plant</button>
       </div>
     </div>
 
@@ -1137,9 +1137,9 @@
       return mGroup;
     }
 
-    function buildDualFacingPodDesk() {
+    // 2-Person Facing Pod Desk (compact for 7 front pods & spacious variant for top-left corner)
+    function buildDualFacingPodDesk(deskW = 0.78, deskL = 1.24) {
       const g = new THREE.Group();
-      const deskW = 0.78, deskL = 1.24;
 
       const top = new THREE.Mesh(new THREE.BoxGeometry(deskW, 0.036, deskL), matDeskOak);
       top.position.y = 0.74;
@@ -1157,30 +1157,92 @@
       g.add(modesty);
 
       const monLeft = buildMonitor(-Math.PI / 2);
-      monLeft.position.set(-0.07, 0.76, -0.1);
+      monLeft.position.set(-0.08, 0.76, -0.1);
       g.add(monLeft);
 
       const monRight = buildMonitor(Math.PI / 2);
-      monRight.position.set(0.07, 0.76, 0.1);
+      monRight.position.set(0.08, 0.76, 0.1);
       g.add(monRight);
 
+      const kbOffset = Math.min(0.28, deskW / 2 - 0.15);
       const kbL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.34), matBlackMetal);
-      kbL.position.set(-0.24, 0.765, -0.1);
+      kbL.position.set(-kbOffset, 0.765, -0.1);
       g.add(kbL);
 
       const kbR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.34), matBlackMetal);
-      kbR.position.set(0.24, 0.765, 0.1);
+      kbR.position.set(kbOffset, 0.765, 0.1);
       g.add(kbR);
 
+      const chairDist = deskW / 2 + 0.18;
       const chairL = buildChairMesh();
-      chairL.position.set(-0.55, 0, 0);
+      chairL.position.set(-chairDist, 0, 0);
       chairL.rotation.y = Math.PI / 2;
       g.add(chairL);
 
       const chairR = buildChairMesh();
-      chairR.position.set(0.55, 0, 0);
+      chairR.position.set(chairDist, 0, 0);
       chairR.rotation.y = -Math.PI / 2;
       g.add(chairR);
+
+      return g;
+    }
+
+    // NEW: 4-Person Team Benching Island (2x2 facing cluster for bottom-left & bottom-right offices)
+    function buildQuadFacingDesk() {
+      const g = new THREE.Group();
+      const deskLenX = 2.04; // Two workstations side-by-side along X
+      const deskDepZ = 1.12; // Two people facing each other across Z
+
+      // Oak tabletop
+      const top = new THREE.Mesh(new THREE.BoxGeometry(deskLenX, 0.038, deskDepZ), matDeskOak);
+      top.position.y = 0.74;
+      top.castShadow = true; top.receiveShadow = true;
+      g.add(top);
+
+      // White slab end & center legs
+      for (const sx of [-deskLenX / 2 + 0.05, 0, deskLenX / 2 - 0.05]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.72, deskDepZ - 0.08), matWhitePanel);
+        leg.position.set(sx, 0.36, 0);
+        leg.castShadow = true; leg.receiveShadow = true;
+        g.add(leg);
+      }
+
+      // Low desktop privacy / modesty divider along the center
+      const divider = new THREE.Mesh(new THREE.BoxGeometry(deskLenX - 0.08, 0.24, 0.026), matWhitePanel);
+      divider.position.set(0, 0.86, 0);
+      divider.castShadow = true;
+      g.add(divider);
+
+      // 4 Workstations (2 on North side facing +Z, 2 on South side facing -Z)
+      for (const seatX of [-0.52, 0.52]) {
+        // North seat (-Z side, facing +Z)
+        const monN = buildMonitor(Math.PI);
+        monN.position.set(seatX, 0.76, -0.11);
+        g.add(monN);
+
+        const kbN = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.12), matBlackMetal);
+        kbN.position.set(seatX, 0.766, -0.34);
+        g.add(kbN);
+
+        const chN = buildChairMesh();
+        chN.position.set(seatX, 0, -0.72);
+        chN.rotation.y = 0; // Backrest at -Z, faces +Z
+        g.add(chN);
+
+        // South seat (+Z side, facing -Z)
+        const monS = buildMonitor(0);
+        monS.position.set(seatX, 0.76, 0.11);
+        g.add(monS);
+
+        const kbS = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.12), matBlackMetal);
+        kbS.position.set(seatX, 0.766, 0.34);
+        g.add(kbS);
+
+        const chS = buildChairMesh();
+        chS.position.set(seatX, 0, 0.72);
+        chS.rotation.y = Math.PI; // Backrest at +Z, faces -Z
+        g.add(chS);
+      }
 
       return g;
     }
@@ -1301,7 +1363,9 @@
     }
 
     const catalogBuilders = {
-      dualDesk:     { label: '2-Person Pod Desk', build: () => buildDualFacingPodDesk() },
+      quadDesk:     { label: '4-Person Desk',     build: () => buildQuadFacingDesk() },
+      dualDesk:     { label: '2-Person Pod Desk', build: () => buildDualFacingPodDesk(0.78, 1.24) },
+      execDualDesk: { label: '2-Person Suite Desk', build: () => buildDualFacingPodDesk(1.12, 1.65) },
       singleDesk:   { label: 'Single Desk',       build: () => buildSingleWorkstation() },
       confTable:    { label: '6-Seat Meeting',    build: () => buildConferenceTable() },
       sofa:         { label: 'Lounge Sofa',       build: () => buildSofa(2.15) },
@@ -1321,7 +1385,7 @@
     }
 
     // =========================================================================
-    // 8. POPULATE DEFAULT OFFICE LAYOUT
+    // 8. POPULATE DEFAULT OFFICE LAYOUT (WITH 2-PERSON TOP-LEFT & 4-PERSON BOTTOM CORNERS)
     // =========================================================================
     function populateDefaultFurniture() {
       setSelectedFurniture(null);
@@ -1329,21 +1393,25 @@
         decorGroup.remove(decorGroup.children[0]);
       }
 
-      spawnFurniture('confTable', -8.3, -5.1, Math.PI / 2);
+      // Top-Left Corner Suite (1): Spacious 2-Person Facing Office
+      spawnFurniture('execDualDesk', -8.3, -5.05, 0);
+      spawnFurniture('cabinetPlant', -8.3, -7.12, 0);
       spawnFurniture('plant', -9.75, -7.0, 0);
 
+      // Top-Right Corner Suite (1'): Executive Desk + Lounge Sofa
       spawnFurniture('singleDesk', 8.3, -5.6, 0);
       spawnFurniture('sofa', 8.3, -3.55, Math.PI);
       spawnFurniture('plant', 9.75, -7.0, 0);
 
+      // 7 Front Pods (1 to 7): 2 people facing each other + cabinet with plant
       for (let i = 0; i < 7; i++) {
         const cx = -6.4 + (i + 0.5) * podWidth;
         spawnFurniture('dualDesk', cx, -4.15, 0);
         spawnFurniture('cabinetPlant', cx - 0.42, -5.42, 0);
       }
 
-      const wingZs = [-0.2, 2.88, 5.95];
-      for (const wz of wingZs) {
+      // Middle Side Wing Offices (2, 3 and 2', 3'): Single Workstations
+      for (const wz of [-0.2, 2.88]) {
         spawnFurniture('singleDesk', -8.85, wz, Math.PI / 2);
         spawnFurniture('plant', -9.75, wz + 1.1, 0);
 
@@ -1351,6 +1419,11 @@
         spawnFurniture('plant', 9.75, wz + 1.1, 0);
       }
 
+      // Bottom-Left (4) & Bottom-Right (4') Offices: 4-Person Team Benching Islands
+      spawnFurniture('quadDesk', -8.82, 5.95, 0);
+      spawnFurniture('quadDesk', 8.82, 5.95, 0);
+
+      // South Central Lounge
       const rug = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.012, 3.2), matRug);
       rug.position.set(0, 0.008, 4.75);
       rug.receiveShadow = true;
@@ -1394,7 +1467,6 @@
     const btnMove = document.getElementById('btn-move');
     const catalogBtns = document.querySelectorAll('#catalog-buttons button');
 
-    // Mobile quick action banner
     const mobActionBar = document.getElementById('mobile-action-bar');
     const mobActionLabel = document.getElementById('mob-action-label');
     const mobActRot = document.getElementById('mob-act-rot');
@@ -1469,7 +1541,6 @@
       });
       scene.add(previewGroup);
 
-      // Auto-close drawer on mobile so user has the entire screen to tap where to place
       if (isMobileViewport()) closeMobileDrawers();
       updateEditorUI();
     }
@@ -1530,7 +1601,6 @@
       if (isMobileViewport()) closeMobileDrawers();
     });
 
-    // Mobile quick action buttons
     mobActRot.addEventListener('click', rotateCurrentAction);
     mobActMove.addEventListener('click', toggleMoveSelected);
     mobActDel.addEventListener('click', deleteSelectedFurniture);
@@ -1562,7 +1632,6 @@
     renderer.domElement.addEventListener('pointerdown', (e) => {
       downX = e.clientX;
       downY = e.clientY;
-      // Tapping on the 3D scene closes open mobile drawers cleanly
       if (isMobileViewport() && (panelLeft.classList.contains('mobile-open') || panelRight.classList.contains('mobile-open'))) {
         closeMobileDrawers();
       }
@@ -1752,7 +1821,6 @@
       }
     });
 
-    // Unified Pointer Events for Touch & Mouse 360° Look in Walk Mode
     renderer.domElement.addEventListener('pointerdown', (e) => {
       if (!isWalkMode || lookPointerId !== null) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
