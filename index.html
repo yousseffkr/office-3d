@@ -34,8 +34,8 @@
       display: none;
       position: fixed;
       top: calc(12px + env(safe-area-inset-top, 0px));
-      left: 12px;
-      right: 12px;
+      left: calc(12px + env(safe-area-inset-left, 0px));
+      right: calc(12px + env(safe-area-inset-right, 0px));
       z-index: 25;
       justify-content: space-between;
       gap: 8px;
@@ -334,7 +334,7 @@
     /* =====================================================================
        MOBILE & SMALL TABLET OPTIMIZATION (BOTTOM SHEET DRAWERS)
        ===================================================================== */
-    @media (max-width: 820px) {
+    @media (max-width: 820px), (max-height: 500px) and (orientation: landscape) {
       .mobile-topbar {
         display: flex;
       }
@@ -376,7 +376,7 @@
         font-size: 12px;
       }
       .walk-hud {
-        left: 12px;
+        left: calc(12px + env(safe-area-inset-left, 0px));
         bottom: calc(44px + env(safe-area-inset-bottom, 0px));
         padding: 8px;
       }
@@ -392,6 +392,38 @@
       .hint {
         font-size: 10.5px;
         padding: 5px 12px;
+      }
+    }
+
+    /* Phone held sideways: drawers slide in from the sides instead of the bottom */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .ui-panel {
+        top: calc(58px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+        width: min(320px, 46vw) !important;
+        max-height: calc(100dvh - 68px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      }
+      .panel-left {
+        left: calc(12px + env(safe-area-inset-left, 0px));
+        right: auto;
+        transform: translateX(calc(-100% - 80px));
+      }
+      .panel-right {
+        left: auto;
+        right: calc(12px + env(safe-area-inset-right, 0px));
+        transform: translateX(calc(100% + 80px));
+      }
+      .ui-panel.mobile-open {
+        transform: none;
+      }
+      .mobile-action-bar {
+        left: 50%;
+        right: auto;
+        width: min(440px, calc(100vw - 24px));
+        transform: translateX(-50%);
+      }
+      .walk-hud {
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
       }
     }
   </style>
@@ -528,8 +560,12 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-    const isMobileViewport = () => window.innerWidth <= 820;
+    // Touch layout: narrow screens plus phones held sideways (same rule as the CSS media query)
+    const mobileLayoutQuery = window.matchMedia('(max-width: 820px), (max-height: 500px) and (orientation: landscape)');
+    const isMobileViewport = () => mobileLayoutQuery.matches;
+    const isNarrowViewport = () => window.innerWidth <= 820;
 
     // =========================================================================
     // 1. SCENE, RENDERER & CAMERA
@@ -539,7 +575,7 @@
     scene.background = new THREE.Color(0xe6ebf0);
     scene.fog = new THREE.Fog(0xe6ebf0, 40, 88);
 
-    const camera = new THREE.PerspectiveCamera(isMobileViewport() ? 52 : 45, window.innerWidth / window.innerHeight, 0.1, 140);
+    const camera = new THREE.PerspectiveCamera(isNarrowViewport() ? 52 : 45, window.innerWidth / window.innerHeight, 0.1, 140);
     camera.rotation.order = 'YXZ';
     camera.position.set(18.5, 17.5, 18.5);
 
@@ -548,10 +584,15 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // The sun never moves, so shadows are only redrawn when furniture changes
+    renderer.shadowMap.autoUpdate = false;
+    const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
+    refreshShadows();
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
+    renderer.domElement.addEventListener('webglcontextrestored', refreshShadows);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -560,6 +601,51 @@
     controls.minDistance = 1.6;
     controls.maxDistance = 46;
     controls.target.set(0, 0.8, 0.4);
+
+    // Backs a camera position away from its target until the whole building fits the screen.
+    // Positions that already fit (desktop, landscape) are returned unchanged.
+    function fitBuilding(pos, target) {
+      const offset = pos.clone().sub(target);
+      const back = offset.clone().normalize();
+      const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
+      const up = back.clone().cross(right);
+      const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.96;
+      const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * 0.96;
+
+      let dist = offset.length();
+      if (camera.aspect < 1) {
+        const corner = new THREE.Vector3();
+        for (const x of [-10.35, 10.35]) {
+          for (const y of [0, 2.8]) {
+            for (const z of [-7.65, 7.65]) {
+              corner.set(x, y, z).sub(target);
+              const depth = corner.dot(back);
+              dist = Math.max(
+                dist,
+                depth + Math.abs(corner.dot(right)) / tanH,
+                depth + Math.abs(corner.dot(up)) / tanV
+              );
+            }
+          }
+        }
+      }
+
+      // Keep the zoom limit and fog beyond the fitted distance
+      const portrait = camera.aspect < 1;
+      controls.maxDistance = portrait ? Math.max(46, dist * 1.25) : 46;
+      scene.fog.near = portrait ? Math.max(40, dist + 14) : 40;
+      scene.fog.far = scene.fog.near + 48;
+      return target.clone().addScaledVector(back, dist);
+    }
+    camera.position.copy(fitBuilding(camera.position, controls.target));
+
+    // Overview currently framed on screen; cleared once the user moves the camera (taps don't count)
+    let framedPreset = 'iso';
+    const gestureStart = new THREE.Vector3();
+    controls.addEventListener('start', () => { gestureStart.copy(camera.position); });
+    controls.addEventListener('end', () => {
+      if (!camLerp && camera.position.distanceTo(gestureStart) > 0.05) framedPreset = null;
+    });
 
     // =========================================================================
     // 1B. MOBILE DRAWER MANAGEMENT
@@ -606,8 +692,9 @@
     // =========================================================================
     function createGreigeTileTexture() {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 512;
+      c.width = 1024; c.height = 1024;
       const ctx = c.getContext('2d');
+      ctx.scale(2, 2);
       ctx.fillStyle = '#c2bcb3';
       ctx.fillRect(0, 0, 512, 512);
 
@@ -635,17 +722,21 @@
           }
         }
       }
+      // Grout lines (edge lines are half-clipped so they match the centre ones when tiled)
       ctx.strokeStyle = 'rgba(128, 122, 114, 0.55)';
       ctx.lineWidth = 2.5;
-      ctx.strokeRect(1, 1, 510, 510);
       ctx.beginPath();
-      ctx.moveTo(256, 0); ctx.lineTo(256, 512);
-      ctx.moveTo(0, 256); ctx.lineTo(512, 256);
+      for (const g of [0, 256, 512]) {
+        ctx.moveTo(g, 0); ctx.lineTo(g, 512);
+        ctx.moveTo(0, g); ctx.lineTo(512, g);
+      }
       ctx.stroke();
 
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(13, 9.5);
+      // Extruded floor UVs are in metres: 13 x 9.5 repeats across the room = ~78cm tiles
+      tex.repeat.set(13 / 20.4, 9.5 / 15);
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
@@ -773,13 +864,13 @@
     const matWindowFrame = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.4, metalness: 0.65 });
     const matChrome = new THREE.MeshStandardMaterial({ color: 0xdce0e5, roughness: 0.18, metalness: 0.92 });
 
-    const matGlass = new THREE.MeshPhysicalMaterial({
+    // Plain transparency: "transmission" would redraw the whole scene a second time every frame
+    const matGlass = new THREE.MeshStandardMaterial({
       color: 0xe6f4f7,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.12,
       roughness: 0.05,
       metalness: 0.08,
-      transmission: 0.55,
       depthWrite: false
     });
 
@@ -839,6 +930,38 @@
     // =========================================================================
     // 4. FLOOR & ARCHITECTURAL HELPERS
     // =========================================================================
+    // Collapses a group of small parts into one mesh per material and shadow setting (far fewer draw calls)
+    function mergeByMaterial(root) {
+      root.updateMatrixWorld(true);
+      const toLocal = root.matrixWorld.clone().invert();
+      const buckets = new Map();
+      root.traverse(part => {
+        if (!part.isMesh) return;
+        const key = `${part.material.uuid}|${part.castShadow}|${part.receiveShadow}`;
+        if (!buckets.has(key)) {
+          buckets.set(key, { geos: [], material: part.material, cast: part.castShadow, receive: part.receiveShadow });
+        }
+        const geo = part.geometry.clone();
+        geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toLocal, part.matrixWorld));
+        buckets.get(key).geos.push(geo);
+      });
+
+      root.clear();
+      for (const b of buckets.values()) {
+        const allIndexed = b.geos.every(g => g.index);
+        const geos = allIndexed ? b.geos : b.geos.map(g => (g.index ? g.toNonIndexed() : g));
+        const mesh = new THREE.Mesh(mergeGeometries(geos), b.material);
+        mesh.castShadow = b.cast;
+        mesh.receiveShadow = b.receive;
+        root.add(mesh);
+      }
+      return root;
+    }
+
+    function disposeGeometries(root) {
+      root.traverse(part => { if (part.isMesh) part.geometry.dispose(); });
+    }
+
     const archGroup = new THREE.Group();
     scene.add(archGroup);
 
@@ -1135,6 +1258,7 @@
       tvGroup.add(screen);
       archGroup.add(tvGroup);
     }
+    mergeByMaterial(archGroup);
 
     // =========================================================================
     // 6. CEILING, COVE LED FRAME, DOWNLIGHTS & SECURITY CAMERAS
@@ -1225,6 +1349,7 @@
       sq.position.set(px, H - 0.01, -4.2);
       ceilingGroup.add(sq);
     }
+    mergeByMaterial(ceilingGroup);
 
     // =========================================================================
     // 7. MODULAR FURNITURE FACTORY (INCLUDING PHOTO-MATCHED MESH CHAIR & POUFS)
@@ -1233,6 +1358,7 @@
     scene.add(decorGroup);
 
     function registerFurniture(group, label, type) {
+      if (!group.isMesh) mergeByMaterial(group);
       group.userData.isFurnitureRoot = true;
       group.userData.label = label;
       group.userData.type = type;
@@ -1243,6 +1369,7 @@
       });
       decorGroup.add(group);
       updateFurnitureCount();
+      refreshShadows();
       return group;
     }
 
@@ -1680,6 +1807,7 @@
     function populateDefaultFurniture() {
       setSelectedFurniture(null);
       while (decorGroup.children.length > 0) {
+        disposeGeometries(decorGroup.children[0]);
         decorGroup.remove(decorGroup.children[0]);
       }
 
@@ -1820,7 +1948,11 @@
     function clearPreview() {
       if (previewGroup) {
         scene.remove(previewGroup);
+        previewGroup.traverse(c => {
+          if (c.isMesh) { c.geometry.dispose(); c.material.dispose(); }
+        });
         previewGroup = null;
+        refreshShadows();
       }
     }
 
@@ -1834,7 +1966,7 @@
       clearPreview();
       activeAddType = type;
 
-      previewGroup = catalogBuilders[type].build();
+      previewGroup = mergeByMaterial(catalogBuilders[type].build());
       previewGroup.rotation.y = previewRotation;
       previewGroup.traverse(c => {
         if (c.isMesh) {
@@ -1844,6 +1976,7 @@
         }
       });
       scene.add(previewGroup);
+      refreshShadows();
 
       if (isMobileViewport()) closeMobileDrawers();
       updateEditorUI();
@@ -1876,13 +2009,16 @@
         selectedItem.rotation.y += Math.PI / 4;
         selectionBox.update();
       }
+      refreshShadows();
     }
 
     function deleteSelectedFurniture() {
       if (!selectedItem) return;
+      disposeGeometries(selectedItem);
       decorGroup.remove(selectedItem);
       setSelectedFurniture(null);
       updateFurnitureCount();
+      refreshShadows();
     }
 
     function toggleMoveSelected() {
@@ -1930,6 +2066,7 @@
           selectedItem.position.set(cx, 0, cz);
           selectionBox.update();
         }
+        refreshShadows();
       }
     });
 
@@ -1971,6 +2108,7 @@
         }
         isMovingSelected = false;
         selectionBox.update();
+        refreshShadows();
         updateEditorUI();
         return;
       }
@@ -2085,6 +2223,7 @@
     function enterWalkMode(startPos = new THREE.Vector3(0, 1.62, 6.6), lookAt = new THREE.Vector3(0, 1.62, 1.5)) {
       isWalkMode = true;
       camLerp = null;
+      framedPreset = null;
       controls.enabled = false;
       setCeiling(true);
       if (isMobileViewport()) closeMobileDrawers();
@@ -2244,7 +2383,7 @@
     let camLerp = null;
 
     function getPresets() {
-      const mob = isMobileViewport();
+      const mob = isNarrowViewport();
       return {
         iso:       { pos: new THREE.Vector3(mob ? 22 : 17.5, mob ? 21 : 16.5, mob ? 22 : 17.5), target: new THREE.Vector3(0, 0.5, 0.4), ceil: false },
         entrance:  { pos: new THREE.Vector3(0, 1.62, 6.7),                                      target: new THREE.Vector3(0, 1.65, 1.6), ceil: true },
@@ -2257,6 +2396,8 @@
       exitWalkMode();
       if (isMobileViewport()) closeMobileDrawers();
       const p = getPresets()[key];
+      framedPreset = (key === 'iso' || key === 'top') ? key : null;
+      if (framedPreset) p.pos = fitBuilding(p.pos, p.target);
       setCeiling(p.ceil);
       camLerp = {
         startPos: camera.position.clone(),
@@ -2283,10 +2424,19 @@
     document.getElementById('mood-focus').addEventListener('click', () => applyMood('focus'));
 
     window.addEventListener('resize', () => {
-      camera.fov = isMobileViewport() ? 52 : 45;
+      const wasPortrait = camera.aspect < 1;
+      camera.fov = isNarrowViewport() ? 52 : 45;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+
+      // Re-frame after a phone rotation, unless the user has moved the camera
+      if (framedPreset && !isWalkMode && (wasPortrait || camera.aspect < 1)) {
+        const p = getPresets()[framedPreset];
+        camLerp = null;
+        controls.target.copy(p.target);
+        camera.position.copy(fitBuilding(p.pos, p.target));
+      }
     });
 
     // =========================================================================
