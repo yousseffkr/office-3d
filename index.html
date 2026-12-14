@@ -1779,14 +1779,15 @@
     }
 
     // Walnut slats beside the lounge, on the inside of the solid front wall (same timber as the coffee corner)
-    for (let i = 0; i < 40; i++) part(archGroup, box(0.036, 2.56, 0.028), matWalnut, 1.5 + i * 0.07, 1.38, 7.362, { cast: false });
-    part(archGroup, box(2.82, 2.58, 0.01), matFelt, 2.865, 1.38, 7.376, { cast: false });
+    // Centred behind the lounge sofa
+    for (let i = 0; i < 40; i++) part(archGroup, box(0.036, 2.56, 0.028), matWalnut, 4.3 - 1.365 + i * 0.07, 1.38, 7.362, { cast: false });
+    part(archGroup, box(2.82, 2.58, 0.01), matFelt, 4.3, 1.38, 7.376, { cast: false });
 
     // Floor uplight in the corner behind the lounge palm
-    part(archGroup, tube(0.045, 0.05, 0.07, 20), matBlackMetal, 5.2, 0.035, 7.2);
-    part(archGroup, new THREE.CircleGeometry(0.036, 20), matLedWarm, 5.2, 0.0712, 7.2, { rx: -Math.PI / 2, ...flat });
-    part(archGroup, new THREE.PlaneGeometry(1.5, 2.9), matWarmSpot, 5.1, 0.5, 7.3745, { ry: Math.PI, ...flat });
-    part(archGroup, new THREE.PlaneGeometry(1.5, 1.3), matWarmSpot, 5.1, 0.004, 7.0, { rx: -Math.PI / 2, ...flat });
+    part(archGroup, tube(0.045, 0.05, 0.07, 20), matBlackMetal, 6.24, 0.035, 7.22);
+    part(archGroup, new THREE.CircleGeometry(0.036, 20), matLedWarm, 6.24, 0.0712, 7.22, { rx: -Math.PI / 2, ...flat });
+    part(archGroup, new THREE.PlaneGeometry(1.1, 2.9), matWarmSpot, 6.05, 0.5, 7.3745, { ry: Math.PI, ...flat });
+    part(archGroup, new THREE.PlaneGeometry(1.1, 1.3), matWarmSpot, 6.05, 0.004, 7.0, { rx: -Math.PI / 2, ...flat });
 
     // Framed prints on the solid walls
     const artworks = [
@@ -1804,7 +1805,7 @@
       archGroup.add(g);
     }
     addArt(-2.3, 7.38, Math.PI, 0);
-    addArt(6.02, 7.38, Math.PI, 1);
+    addArt(2.25, 7.38, Math.PI, 1); // mirrors the print on the other side of the door
     addArt(-8.45, 7.38, Math.PI, 2);
     addArt(7.7, 7.38, Math.PI, 0);
     addArt(-7.6, 4.34, Math.PI, 1);
@@ -1973,8 +1974,8 @@
     }
     for (const s of [-1, 1]) {
       addPendant(s * 8.82, 5.95, 1.7, 0);
-      addPendant(s * 8.85, -0.2, 1.2, Math.PI / 2);
-      addPendant(s * 8.85, 2.88, 1.2, Math.PI / 2);
+      addPendant(s * 8.45, -0.2, 1.2, Math.PI / 2);
+      addPendant(s * 8.45, 2.88, 1.2, Math.PI / 2);
     }
     addPendant(-8.3, -5.05, 1.4, Math.PI / 2);
     addPendant(8.3, -5.6, 1.3, 0);
@@ -2952,9 +2953,9 @@
       spawnFurniture('cabinetPlant', -8.3, -7.12, 0);
       spawnFurniture('plant', -9.75, -7.0, 0);
 
-      // Top-Right Corner Suite (1'): Executive Desk + Lounge Sofa
-      spawnFurniture('singleDesk', 8.3, -5.6, 0);
-      spawnFurniture('sofa', 8.3, -3.55, Math.PI);
+      // Top-Right Corner Suite (1'): desk facing the room and the door, sofa to the right of the door
+      spawnFurniture('singleDesk', 8.3, -5.6, Math.PI);
+      spawnFurniture('sofa', 8.88, -3.55, Math.PI); // against the window wall, clear of the door
       spawnFurniture('plant', 9.75, -7.0, 0);
 
       // 7 Front Pods (1 to 7): 2 people facing each other + cabinet with plant
@@ -2964,17 +2965,17 @@
         spawnFurniture('cabinetPlant', cx - 0.42, -5.42, 0);
       }
 
-      // West Wing Offices (2-4): 2 single desks + 4-person bottom-left desk
+      // West Wing Offices (2-4): 2 single desks, back to the window and facing the room, + 4-person bottom-left desk
       for (const wz of [-0.2, 2.88]) {
-        spawnFurniture('singleDesk', -8.85, wz, Math.PI / 2);
+        spawnFurniture('singleDesk', -8.45, wz, -Math.PI / 2);
         spawnFurniture('plant', -9.75, wz + 1.1, 0);
       }
       spawnFurniture('quadDesk', -8.82, 5.95, 0);
 
       // East Wing Offices (2'-4'): styled per right-side photo + 4-person bottom-right desk
-      spawnFurniture('decorDesk', 8.85, -0.2, -Math.PI / 2, "Office 2' desk");
+      spawnFurniture('decorDesk', 8.45, -0.2, Math.PI / 2, "Office 2' desk");
       spawnFurniture('plant', 9.75, 0.9, 0);
-      spawnFurniture('decorDesk', 8.85, 2.88, -Math.PI / 2, "Office 3' desk");
+      spawnFurniture('decorDesk', 8.45, 2.88, Math.PI / 2, "Office 3' desk");
       spawnFurniture('plant', 9.75, 3.98, 0);
       spawnFurniture('quadDesk', 8.82, 5.95, 0);
 
@@ -2987,13 +2988,14 @@
       spawnFurniture('pouf', 0.76, -0.1);
       spawnFurniture('poufOlive', 0.78, 0.97);
 
-      // Right of the entrance, in front of office 4': sofa lounge from the client's reference photo
-      spawnFurniture('loungeRug', 3.6, 5.05, 0);
-      spawnFurniture('leatherSofa', 4.88, 5.05, -Math.PI / 2);
-      spawnFurniture('marbleTable', 3.56, 5.05, -Math.PI / 2);
-      spawnFurniture('poufMustard', 2.7, 4.39, 0);
-      spawnFurniture('poufRust', 2.7, 5.71, 0);
-      spawnFurniture('palm', 4.85, 6.84, Math.PI);
+      // Right of the entrance, in the corner by office 4': sofa lounge from the client's reference photo.
+      // The sofa's back is to the entrance wall and it faces the open space and the seven front offices.
+      spawnFurniture('loungeRug', 4.3, 5.32, Math.PI / 2);
+      spawnFurniture('leatherSofa', 4.3, 6.84, Math.PI);
+      spawnFurniture('marbleTable', 4.3, 5.5, Math.PI);
+      spawnFurniture('poufMustard', 4.96, 4.64, 0);
+      spawnFurniture('poufRust', 3.64, 4.64, 0);
+      spawnFurniture('palm', 5.95, 7.0, Math.PI);
 
       // Left of the entrance, beside office 4: coffee corner from the same photo
       spawnFurniture('coffeeCorner', -4.75, 7.08, Math.PI);
@@ -3703,9 +3705,9 @@
         top:       { pos: vec(0, mob ? 33 : 26.5, 0.61), target: vec(0, 0, 0.6) },
         // Inside views orbit a point just ahead, so dragging looks around without leaving the room
         entrance:  { pos: vec(0, 1.62, 6.95), target: vec(0, 1.36, 4.6), inside: true },
-        lounge:    { pos: vec(tall ? -0.5 : 0.2, 1.6, 4.95), target: vec(2.4, 1.16, 5.19), inside: true },
+        lounge:    { pos: tall ? vec(3.75, 1.62, 1.95) : vec(3.55, 1.6, 2.45), target: tall ? vec(4.25, 1.12, 4.55) : vec(4.2, 1.1, 4.95), inside: true },
         coffee:    { pos: tall ? vec(-4.15, 1.55, 3.0) : vec(-3.35, 1.55, 4.3), target: tall ? vec(-4.45, 1.36, 4.95) : vec(-4.2, 1.3, 6.0), inside: true },
-        rightwing: { pos: vec(1.5, 1.58, 4.8), target: vec(3.62, 1.53, 3.5), inside: true }
+        rightwing: { pos: tall ? vec(2.2, 1.6, 4.0) : vec(2.9, 1.6, 3.6), target: tall ? vec(4.6, 1.5, 2.95) : vec(5.25, 1.5, 2.55), inside: true }
       };
     }
 
@@ -3849,7 +3851,7 @@
     const tourStops = [
       { title: 'The whole floor at a glance', text: 'Glass-fronted offices line three sides of a 20.4 × 15.0 m floor, with the lobby open at the centre.', mood: 'day', ...aerial(0.95, 0.5) },
       { title: 'Arriving in the lobby', text: 'The doorway opens onto a clear floor under a square of cove light, with seating set back behind the two pillars.', mood: 'day', from: [0, 1.6, 7.0], to: [0, 1.55, 6.2], look: [0, 1.3, 3.2] },
-      { title: 'The lounge', text: 'To the right of the door, a cognac leather sofa, marble table and two poufs give visitors a place to wait.', mood: 'day', from: [0.0, 1.62, 4.8], to: [0.65, 1.55, 4.95], look: [4.1, 0.82, 5.3] },
+      { title: 'The lounge', text: 'To the right of the door, a cognac leather sofa, marble table and two poufs give visitors a place to wait.', mood: 'day', from: [3.2, 1.62, 2.3], to: [3.75, 1.55, 2.75], look: [4.3, 0.85, 6.0] },
       { title: 'Coffee corner', text: 'To the left, a walnut counter with a coffee machine, a drinks fridge and a lit shelf.', mood: 'day', from: [-3.0, 1.6, 3.2], to: [-3.5, 1.55, 3.7], look: [-4.6, 1.12, 7.1] },
       { title: 'Seven front offices', text: 'Each one seats two people face to face, with a cabinet for storage. Glass on both sides lets daylight reach the corridor.', mood: 'day', from: [-5.9, 1.55, -0.9], to: [-4.1, 1.55, -0.9], look: [3.2, 1.3, -3.4] },
       { title: 'Inside a front office', text: 'Oak tops, mesh chairs and a low felt screen between the two desks. The window runs the full width of the room.', mood: 'day', from: [0.45, 1.6, -2.85], to: [0.28, 1.52, -3.05], look: [-0.12, 0.92, -4.7] },
